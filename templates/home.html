@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}PyData Kampala | Data, Python & Community{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main>
+    <section id="about" class="hero">
+        <div class="hero-decoration hero-decoration-left" aria-hidden="true"></div>
+        <div class="hero-decoration hero-decoration-right" aria-hidden="true"></div>
+        <div class="hero-inner">
+            <div class="hero-brand">
+                <p class="eyebrow"><span></span> Kampala, Uganda</p>
+                <img class="hero-logo" src="{% static 'images/pydata.png' %}" alt="PyData logo">
+                <p class="hero-tagline">Data <i></i> Python <i></i> Community</p>
+            </div>
+
+            <div class="hero-copy">
+                <p class="eyebrow">A local community with an open-source spirit</p>
+                <h1>Better data work starts <em>together.</em></h1>
+                <p class="hero-description">
+                    PyData Kampala brings together data scientists, developers, researchers,
+                    and curious learners to share knowledge, build skills, and make an impact with data.
+                </p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="{% url 'community' %}">Discover our community <span aria-hidden="true">↓</span></a>
+                    <a class="text-link" href="{% url 'events' %}">See how to participate <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+        </div>
+        <div class="hero-bottom">
+            <span>Curiosity welcome. All experience levels.</span>
+            <a href="#community" aria-label="Scroll to community">Scroll to explore <span aria-hidden="true">↓</span></a>
+        </div>
+    </section>
+
+    <section id="community" class="community-section section-wrap">
+        <div class="section-intro">
+            <p class="eyebrow eyebrow-blue">What brings us together</p>
+            <h2>One community.<br><span>Many ways to grow.</span></h2>
+        </div>
+        <div class="community-grid">
+            <article class="community-card">
+                <span class="card-index">01 / LEARN</span>
+                <div class="card-icon icon-blue" aria-hidden="true">↗</div>
+                <h3>Make ideas practical</h3>
+                <p>Explore data science and Python through shared experience, discussion, and hands-on learning.</p>
+            </article>
+            <article class="community-card">
+                <span class="card-index">02 / SHARE</span>
+                <div class="card-icon icon-orange" aria-hidden="true">⌘</div>
+                <h3>Bring your perspective</h3>
+                <p>Every question, project, and point of view can help someone else learn something new.</p>
+            </article>
+            <article class="community-card">
+                <span class="card-index">03 / BUILD</span>
+                <div class="card-icon icon-green" aria-hidden="true">＋</div>
+                <h3>Create in the open</h3>
+                <p>Connect open-source tools and local knowledge to solve meaningful problems together.</p>
+            </article>
+        </div>
+    </section>
+
+    <section id="events" class="events-section">
+        <div class="events-inner">
+            <div class="events-copy">
+                <p class="eyebrow">Meet, learn, contribute</p>
+                <h2>Good things happen when we get together.</h2>
+                <p>Join a meetup, share a talk idea, or help shape the next community activity. There is more than one way to take part.</p>
+                <a class="button button-light" href="#join">Find your way in <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="events-art" aria-hidden="true">
+                <div class="orbit orbit-one"></div>
+                <div class="orbit orbit-two"></div>
+                <div class="orbit orbit-three"></div>
+                <span class="orbit-center">Py<br>Data</span>
+                <span class="orbit-label orbit-label-one">LEARN</span>
+                <span class="orbit-label orbit-label-two">SHARE</span>
+                <span class="orbit-label orbit-label-three">BUILD</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="resources" class="explore-section section-wrap">
+        <div class="explore-heading">
+            <div>
+                <p class="eyebrow eyebrow-blue">Explore the ecosystem</p>
+                <h2>Tools are better<br>when knowledge is shared.</h2>
+            </div>
+            <p>PyData is for people working across the data journey—from first steps in Python to research, engineering, and open-source collaboration.</p>
+        </div>
+        <div class="topic-list">
+            <div><span>01</span><strong>Python</strong><small>Learn by doing</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
+            <div><span>02</span><strong>Data science</strong><small>Ask better questions</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
+            <div><span>03</span><strong>Open source</strong><small>Build in the open</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
+        </div>
+    </section>
+
+    <section id="join" class="join-section">
+        <div class="join-inner">
+            <p class="eyebrow">Your next step</p>
+            <h2>There’s room for you<br>in this community.</h2>
+            <p>Come as you are, bring your curiosity, and help make PyData Kampala a welcoming place to learn and share.</p>
+            <a class="button button-primary" href="#events">Explore ways to participate <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="join-mark" aria-hidden="true">Py<span>+</span></div>
+    </section>
+</main>
+
+{% include 'partials/site_footer.html' %}
+{% endblock %}

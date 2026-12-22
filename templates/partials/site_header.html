@@ -1,0 +1,22 @@
+<header class="site-header">
+    <div class="site-header-inner">
+        <a href="{% url 'home' %}" class="brand" aria-label="PyData Kampala home">
+            <span class="brand-symbol" aria-hidden="true">
+                <span></span><span></span><i></i>
+            </span>
+            <span><strong>PyData</strong> Kampala</span>
+        </a>
+
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">
+            <span></span><span></span>
+        </button>
+
+        <nav id="navigation" class="site-navigation" aria-label="Main navigation">
+            <a href="{% url 'about' %}">About</a>
+            <a href="{% url 'community' %}">Community</a>
+            <a href="{% url 'events' %}">Events</a>
+            <a href="{% url 'resources' %}">Explore PyData</a>
+            <a class="nav-join" href="{% url 'join' %}">Get involved <span aria-hidden="true">↗</span></a>
+        </nav>
+    </div>
+</header>

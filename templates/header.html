@@ -1,26 +1,130 @@
-<!-- templates/home.html -->
 {% extends 'base.html' %}
 
-{% block title %} Index{% endblock %}
+{% block title %}PyData Kampala{% endblock %}
 
 {% block content %}
-<div class="uk-navbar-container">
-    <nav class="uk-navbar">
+<header class="site-header uk-navbar-container uk-navbar-transparent">
+    <nav class="uk-container uk-navbar" aria-label="Primary navigation">
         <div class="uk-navbar-left">
-            <ul class="uk-navbar-nav">
-                <li><a href="#">Home</a></li>
-                <li><a href="#">About</a></li>
-                <li><a href="#">Services</a></li>
-                <li><a href="#">Contact</a></li>
-            </ul>
+            <a class="uk-navbar-item uk-logo" href="/" aria-label="PyData Kampala home">
+                <span class="brand-mark">Py</span>
+                <span>Data Kampala</span>
+            </a>
         </div>
         <div class="uk-navbar-right">
-            <ul class="uk-navbar-nav">
-                <li><a href="#">Login</a></li>
-                <li><a href="#">Sign Up</a></li>
+            <ul class="uk-navbar-nav uk-visible@m">
+                <li><a href="#about">About</a></li>
+                <li><a href="#community">Community</a></li>
+                <li><a href="#events">Events</a></li>
+                <li><a class="uk-button uk-button-primary nav-cta" href="#join">Join us</a></li>
             </ul>
+            <a class="uk-navbar-toggle uk-hidden@m" href="#mobile-menu" uk-toggle aria-label="Open menu">
+                <span uk-navbar-toggle-icon></span>
+            </a>
         </div>
     </nav>
-</div>
+</header>
 
+<main>
+    <section class="hero uk-section uk-section-large uk-light">
+        <div class="uk-container">
+            <div class="hero-grid" uk-grid>
+                <div class="uk-width-3-5@m">
+                    <p class="eyebrow">Uganda's data community</p>
+                    <h1>Learn. Share. Build together.</h1>
+                    <p class="hero-lead">PyData Kampala brings data scientists, engineers, researchers, and curious builders together to learn, collaborate, and grow.</p>
+                    <div class="hero-actions">
+                        <a class="uk-button uk-button-primary uk-button-large" href="#events">Explore events</a>
+                        <a class="uk-button uk-button-default uk-button-large" href="#join">Become a member</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="uk-section">
+        <div class="uk-container">
+            <div class="section-heading">
+                <p class="eyebrow dark">About PyData Kampala</p>
+                <h2>A community for practical, open data work</h2>
+            </div>
+            <div class="uk-grid-medium uk-child-width-1-3@m" uk-grid>
+                <article class="feature-card">
+                    <span class="feature-number">01</span>
+                    <h3>Learn together</h3>
+                    <p>Join approachable talks and hands-on workshops led by people solving real problems.</p>
+                </article>
+                <article class="feature-card">
+                    <span class="feature-number">02</span>
+                    <h3>Share experience</h3>
+                    <p>Present a project, exchange ideas, and connect with peers across the data ecosystem.</p>
+                </article>
+                <article class="feature-card">
+                    <span class="feature-number">03</span>
+                    <h3>Build openly</h3>
+                    <p>Collaborate on open knowledge, local research, and tools that benefit our community.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section id="community" class="community-strip uk-section uk-section-muted">
+        <div class="uk-container">
+            <div class="uk-grid-medium uk-flex-middle" uk-grid>
+                <div class="uk-width-1-2@m">
+                    <p class="eyebrow dark">Community</p>
+                    <h2>Where Uganda's data builders meet</h2>
+                </div>
+                <div class="uk-width-1-2@m">
+                    <p>Whether you are writing your first Python script or leading a data team, you belong here. We welcome students, professionals, researchers, and enthusiasts.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="events" class="uk-section">
+        <div class="uk-container">
+            <div class="section-heading">
+                <p class="eyebrow dark">Get involved</p>
+                <h2>Take part in the next PyData Kampala event</h2>
+            </div>
+            <div class="event-card">
+                <div>
+                    <p class="event-label">Community meetup</p>
+                    <h3>Talks, workshops, and networking</h3>
+                    <p>Meet local practitioners and discover what the community is learning and building.</p>
+                </div>
+                <a class="uk-button uk-button-primary uk-button-large" href="#join">Join the community</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="join" class="join-section uk-section uk-light">
+        <div class="uk-container uk-text-center">
+            <p class="eyebrow">Stay connected</p>
+            <h2>Build with PyData Kampala</h2>
+            <p>Join the conversation and help grow a welcoming, knowledge-sharing community.</p>
+            <a class="uk-button uk-button-primary uk-button-large" href="mailto:hello@pydatakampala.org">Get in touch</a>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="uk-container uk-flex uk-flex-between uk-flex-middle">
+        <span>&copy; {% now "Y" %} PyData Kampala</span>
+        <a href="#top" aria-label="Back to top">Back to top</a>
+    </div>
+</footer>
+
+<div id="mobile-menu" uk-offcanvas="overlay: true; flip: true">
+    <div class="uk-offcanvas-bar">
+        <button class="uk-offcanvas-close" type="button" uk-close aria-label="Close menu"></button>
+        <ul class="uk-nav uk-nav-primary uk-margin-top">
+            <li><a href="#about">About</a></li>
+            <li><a href="#community">Community</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#join">Join us</a></li>
+        </ul>
+    </div>
+</div>
 {% endblock %}
