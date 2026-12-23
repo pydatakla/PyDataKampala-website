@@ -1,10 +1,8 @@
+{% load static %}
 <header class="site-header">
     <div class="site-header-inner">
-        <a href="{% url 'home' %}" class="brand" aria-label="PyData Kampala home">
-            <span class="brand-symbol" aria-hidden="true">
-                <span></span><span></span><i></i>
-            </span>
-            <span><strong>PyData</strong> Kampala</span>
+        <a href="{% url 'home' %}" class="brand brand-image" aria-label="PyData Kampala home">
+            <img class="brand-logo" src="{% static 'images/pydata-wordmark.png' %}" alt="PyData Kampala">
         </a>
 
         <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">

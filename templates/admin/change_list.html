@@ -1,0 +1,179 @@
+{% extends "admin/base.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block title %}{% if cl.formset and cl.formset.errors %}{% translate "Error:" %} {% endif %}{{ cl.opts.verbose_name_plural|capfirst }} | PyData Kampala{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/css/changelists.css' %}">
+{% if cl.formset %}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endif %}
+{% if cl.opts.model_name == 'rsvp' %}
+<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
+<style>
+.rsvp-datatable-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 14px 10px;
+}
+.rsvp-datatable-toolbar .rsvp-results-summary {
+    color: #64748b;
+    font-size: 12px;
+}
+.rsvp-datatable-toolbar .rsvp-export-button {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #fff;
+    color: #416f91;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+#rsvp-result-table {
+    width: 100% !important;
+    border-collapse: collapse;
+}
+#rsvp-result-table thead th {
+    border-bottom: 1px solid #e5e7eb;
+    background: #fafbfc;
+    color: #64748b;
+}
+#rsvp-result-table tbody td {
+    border-bottom: 1px solid #eef0f2;
+    vertical-align: middle;
+}
+.rsvp-status {
+    display: inline-flex;
+    min-height: 24px;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #edf3f7;
+    color: #416f91;
+    font-size: 11px;
+    font-weight: 800;
+}
+.rsvp-status.attended { background: #eaf6ee; color: #16a34a; }
+.rsvp-status.cancelled { background: #fdecec; color: #dc2626; }
+.rsvp-person { display: flex; align-items: center; gap: 9px; }
+.rsvp-person-avatar {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    flex: 0 0 34px;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf3f7;
+    color: #416f91;
+    font-size: 11px;
+    font-weight: 800;
+}
+.rsvp-person strong, .rsvp-person small { display: block; }
+.rsvp-person small { margin-top: 3px; color: #64748b; }
+.portal-rsvp-empty {
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: #64748b;
+    text-align: center;
+}
+.portal-rsvp-empty strong { color: #202b35; }
+.portal-rsvp-empty span { margin-top: 6px; font-size: 12px; }
+@media (max-width: 820px) {
+    .rsvp-datatable-toolbar { align-items: flex-start; flex-direction: column; }
+    #rsvp-result-table { min-width: 720px; }
+}
+</style>
+{% endif %}
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="{% static 'admin/js/filters.js' %}" defer></script>
+{% if cl.opts.model_name == 'rsvp' %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+{% endif %}
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} change-list{% endblock %}
+{% block coltype %}portal-content{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>{{ cl.opts.verbose_name_plural|capfirst }}</span>{% endblock %}
+{% block content_title %}<h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>{% endblock %}
+
+{% block object-tools %}
+<ul class="object-tools portal-object-tools">
+{% block object-tools-items %}{% change_list_object_tools %}{% endblock %}
+</ul>
+{% endblock %}
+
+{% block content %}
+<div class="portal-data-page">
+    {% if cl.formset and cl.formset.errors %}
+        <p class="errornote">{% translate "Please correct the errors below." %}</p>
+        {{ cl.formset.non_form_errors }}
+    {% endif %}
+
+    <div class="portal-table-panel{% if cl.has_filters %} filtered{% endif %}" id="changelist">
+        {% block filters %}
+        {% if cl.has_filters %}
+        <aside id="changelist-filter" class="portal-filter-panel" aria-label="{% translate 'Filters' %}">
+            <div class="portal-filter-heading">
+                <h2>{% translate 'Filter' %}</h2>
+                {% if cl.has_active_filters %}<a href="{{ cl.clear_all_filters_qs }}">{% translate 'Clear' %}</a>{% endif %}
+            </div>
+            {% for spec in cl.filter_specs %}{% admin_list_filter cl spec %}{% endfor %}
+        </aside>
+        {% endif %}
+        {% endblock %}
+
+        <div class="portal-table-content">
+            {% block search %}
+                {% if cl.opts.model_name != 'rsvp' %}
+                <div class="portal-search-wrap">{% search_form cl %}</div>
+                {% endif %}
+            {% endblock %}
+            {% block date_hierarchy %}{% if cl.date_hierarchy %}{% date_hierarchy cl %}{% endif %}{% endblock %}
+
+            <form id="changelist-form" method="post"{% if cl.formset and cl.formset.is_multipart %} enctype="multipart/form-data"{% endif %} novalidate>
+                {% csrf_token %}
+                {% if cl.formset %}<div>{{ cl.formset.management_form }}</div>{% endif %}
+                {% block result_list %}
+                {% if cl.opts.model_name != 'rsvp' and action_form and actions_on_top and cl.show_admin_actions %}{% admin_actions %}{% endif %}
+                {% if cl.opts.model_name == 'rsvp' %}
+                    {% if cl.result_count %}
+                    <div class="rsvp-datatable-toolbar">
+                        <span class="rsvp-results-summary">{{ cl.result_count }} RSVP{{ cl.result_count|pluralize }}</span>
+                        <a class="rsvp-export-button" href="?{{ request.GET.urlencode }}&amp;export=csv">Export CSV</a>
+                    </div>
+                    <div class="portal-table-content" id="rsvp-table-wrap">
+                        {% result_list cl %}
+                    </div>
+                    {% else %}
+                    <div class="portal-rsvp-empty">
+                        <strong>No RSVPs found</strong>
+                        <span>New event registrations will appear here.</span>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    {% result_list cl %}
+                {% endif %}
+                {% if cl.opts.model_name != 'rsvp' and action_form and actions_on_bottom and cl.show_admin_actions %}{% admin_actions %}{% endif %}
+                {% endblock %}
+                {% block pagination %}
+                {% if cl.opts.model_name != 'rsvp' %}
+                <div class="changelist-footer">{% pagination cl %}</div>
+                {% endif %}
+                {% endblock %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -8,4 +8,7 @@ urlpatterns = [
     path('events/', views.content_page, {'page_slug': 'events'}, name='events'),
     path('resources/', views.content_page, {'page_slug': 'resources'}, name='resources'),
     path('join/', views.content_page, {'page_slug': 'join'}, name='join'),
+    path('r-community/', views.r_community, name='r-community'),
+    path('meetups/', views.content_page, {'page_slug': 'meetups'}, name='meetups'),
+    path('open-source/', views.content_page, {'page_slug': 'open-source'}, name='open-source'),
 ]

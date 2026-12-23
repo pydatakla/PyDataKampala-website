@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block title %}Search{% if query %}: {{ query }}{% endif %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>Search</span>{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<section class="portal-search-results">
+    <div class="portal-page-heading">
+        <div><p>Administration</p><h1>{% if query %}Results for “{{ query }}”{% else %}Search administration{% endif %}</h1></div>
+    </div>
+
+    {% if not query %}
+    <div class="portal-empty"><strong>Enter a search term</strong><span>Search events, pages, RSVPs, and accounts.</span></div>
+    {% else %}
+    <div class="portal-search-grid">
+        <section class="portal-panel">
+            <h2>Events <span>{{ events|length }}</span></h2>
+            {% for event in events %}<a href="{% url 'admin:website_event_change' event.pk %}"><strong>{{ event.title }}</strong><small>{{ event.start_date|date:"j M Y" }}</small></a>{% empty %}<p>No matching events.</p>{% endfor %}
+        </section>
+        <section class="portal-panel">
+            <h2>Pages <span>{{ pages|length }}</span></h2>
+            {% for page in pages %}<a href="{% url 'admin:website_page_change' page.pk %}"><strong>{{ page.title }}</strong><small>/{{ page.slug }}/</small></a>{% empty %}<p>No matching pages.</p>{% endfor %}
+        </section>
+        <section class="portal-panel">
+            <h2>RSVPs <span>{{ rsvps|length }}</span></h2>
+            {% for rsvp in rsvps %}<a href="{% url 'admin:website_rsvp_change' rsvp.pk %}"><strong>{{ rsvp.full_name }}</strong><small>{{ rsvp.email }}</small></a>{% empty %}<p>No matching RSVPs.</p>{% endfor %}
+        </section>
+        <section class="portal-panel">
+            <h2>Accounts <span>{{ users|length }}</span></h2>
+            {% for account in users %}<a href="{% url 'admin:auth_user_change' account.pk %}"><strong>{{ account.get_username }}</strong><small>{{ account.email|default:"No email" }}</small></a>{% empty %}<p>No matching accounts.</p>{% endfor %}
+        </section>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

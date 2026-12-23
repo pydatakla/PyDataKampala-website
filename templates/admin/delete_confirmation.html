@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% load i18n admin_urls %}
+
+{% block title %}{% translate "Delete" %} {{ object|truncatewords:"18" }} | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>{% translate "Delete" %}</span>{% endblock %}
+{% block content_title %}<h1>{% translate "Delete confirmation" %}</h1>{% endblock %}
+
+{% block content %}
+<section class="portal-delete-confirmation">
+    <div class="portal-delete-icon" aria-hidden="true">!</div>
+    <h2>{% blocktranslate with escaped_object=object %}Delete {{ escaped_object }}?{% endblocktranslate %}</h2>
+    {% if deleted_objects %}
+        <p>{% translate "This action will permanently delete the selected object and all related data." %}</p>
+        <div class="portal-delete-list">{{ deleted_objects|unordered_list }}</div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% if is_popup %}<input type="hidden" name="_popup" value="1">{% endif %}
+        {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+        <div class="portal-delete-actions">
+            <a href="{{ delete_url }}" class="portal-secondary-button">{% translate "Cancel" %}</a>
+            <button type="submit" class="portal-danger-button">{% translate "Delete permanently" %}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

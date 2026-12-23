@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Events &amp; Hangouts | PyData Kampala{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="community-layout">
+    <section class="community-hero">
+        <p class="eyebrow">PyData Kampala</p>
+        <h1>Events &amp; Hangouts</h1>
+        <p>Meet, learn, and build with the community.</p>
+    </section>
+    <section class="community-section">
+        <div class="community-section-heading">
+            <p>Upcoming</p>
+            <h2>What’s happening next</h2>
+        </div>
+        {% if events %}
+        <div class="event-grid">
+            {% for event in events %}
+            <article class="event-card">
+                <div class="event-date">
+                    <span>{{ event.start_date|date:"M" }}</span>
+                    <strong>{{ event.start_date|date:"d" }}</strong>
+                </div>
+                <div>
+                    <h3><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
+                    <p>{{ event.start_date|date:"l, j M Y" }}{% if event.start_time %} · {{ event.start_time|time:"P" }}{% endif %}</p>
+                    {% if event.location %}<p>{{ event.location }}</p>{% endif %}
+                    <p>{{ event.summary }}</p>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>No upcoming events yet</h3>
+            <p>New meetups and workshops will appear here.</p>
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

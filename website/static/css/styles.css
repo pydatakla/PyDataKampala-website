@@ -23,6 +23,7 @@ html {
 
 body {
     margin: 0;
+    overflow-x: hidden;
     background: var(--paper);
     color: var(--ink);
     font-family: Inter, "Segoe UI", Arial, sans-serif;
@@ -60,6 +61,18 @@ a {
 
 .brand strong {
     font-weight: 800;
+}
+
+.brand-image {
+    gap: 0;
+}
+
+.brand-logo {
+    display: block;
+    width: auto;
+    height: 54px;
+    max-width: 180px;
+    object-fit: contain;
 }
 
 .brand-symbol {
@@ -378,7 +391,11 @@ a {
 }
 
 .section-intro h2 span {
-    color: #9a9691;
+    color: var(--orange);
+}
+
+.section-intro .eyebrow {
+    color: var(--blue);
 }
 
 .community-grid {
@@ -389,16 +406,37 @@ a {
 }
 
 .community-card {
-    min-height: 260px;
-    padding: 27px 28px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
     border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.55);
+    background: #fff;
     transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .community-card:hover {
     transform: translateY(-4px);
     border-color: rgba(var(--blue-rgb), 0.5);
+}
+
+.community-card-image {
+    position: relative;
+    display: grid;
+    height: 190px;
+    place-items: center;
+    overflow: hidden;
+    background: #f1f5fa;
+}
+
+.community-card-image img {
+    width: 112px;
+    height: 112px;
+    object-fit: contain;
+    transition: transform 0.35s ease;
+}
+
+.community-card:hover .community-card-image img {
+    transform: scale(1.04);
 }
 
 .card-index {
@@ -408,34 +446,20 @@ a {
     letter-spacing: 0.13em;
 }
 
-.card-icon {
-    display: grid;
-    width: 43px;
-    height: 43px;
-    margin-top: 28px;
-    place-items: center;
-    border-radius: 50%;
-    font-size: 20px;
-    font-weight: 700;
-}
-
-.icon-blue {
-    background: var(--blue);
+.community-card-image .card-index {
+    position: absolute;
+    z-index: 1;
+    bottom: 17px;
+    left: 22px;
     color: var(--ink);
 }
 
-.icon-orange {
-    background: #f9e9df;
-    color: var(--ink);
-}
-
-.icon-green {
-    background: #e5f1ee;
-    color: #438e82;
+.community-card-content {
+    padding: 23px 24px 27px;
 }
 
 .community-card h3 {
-    margin: 19px 0 8px;
+    margin: 0 0 8px;
     font-size: 19px;
     letter-spacing: -0.04em;
 }
@@ -445,6 +469,20 @@ a {
     color: var(--muted);
     font-size: 14px;
     line-height: 1.7;
+}
+
+.community-card-link {
+    display: inline-flex;
+    margin-top: 16px;
+    align-items: center;
+    gap: 6px;
+    color: var(--blue-dark);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.community-card-link:hover {
+    color: var(--orange);
 }
 
 .events-section {
@@ -757,6 +795,15 @@ a {
     color: var(--orange);
 }
 
+.explore-link {
+    margin-top: 28px;
+    color: var(--ink);
+}
+
+.explore-link:hover {
+    color: var(--blue-dark);
+}
+
 .page-hero-mark {
     position: absolute;
     right: max(20px, calc((100% - 1180px) / 2));
@@ -848,6 +895,10 @@ a {
     .site-header-inner {
         width: min(100% - 40px, 1320px);
         min-height: 72px;
+    }
+
+    .brand-logo {
+        height: 48px;
     }
 
     .menu-toggle {
@@ -952,7 +1003,7 @@ a {
     }
 
     .community-card {
-        min-height: 220px;
+        min-height: 0;
     }
 
     .events-inner {
@@ -1006,6 +1057,10 @@ a {
 @media (max-width: 480px) {
     .site-header-inner {
         width: calc(100% - 32px);
+    }
+
+    .brand-logo {
+        height: 44px;
     }
 
     .hero-inner,

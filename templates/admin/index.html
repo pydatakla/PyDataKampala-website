@@ -1,0 +1,121 @@
+{% extends "admin/base.html" %}
+{% load i18n static admin_portal %}
+
+{% block title %}Dashboard | PyData Kampala{% endblock %}
+{% block bodyclass %}dashboard{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>Dashboard</span>{% endblock %}
+
+{% block content %}
+{% admin_portal_stats as stats %}
+{% recent_admin_actions 6 as recent_actions %}
+<section class="portal-dashboard">
+    <div class="portal-page-heading">
+        <div>
+            <p>Overview</p>
+            <h1>Community dashboard</h1>
+        </div>
+        <a class="portal-primary-button" href="{% url 'admin:website_event_add' %}">＋ New event</a>
+    </div>
+
+    <div class="portal-stat-grid">
+        <article class="portal-stat-card">
+            <div class="portal-stat-icon">◎</div>
+            <div><p>Accounts</p><strong>{{ stats.accounts }}</strong><span>{{ stats.staff }} staff accounts</span></div>
+        </article>
+        <article class="portal-stat-card">
+            <div class="portal-stat-icon">◷</div>
+            <div><p>Upcoming events</p><strong>{{ stats.upcoming_events }}</strong><span>{{ stats.events }} total events</span></div>
+        </article>
+        <article class="portal-stat-card">
+            <div class="portal-stat-icon">▤</div>
+            <div><p>Website pages</p><strong>{{ stats.published_pages }}</strong><span>{{ stats.pages }} total pages</span></div>
+        </article>
+        <article class="portal-stat-card">
+            <div class="portal-stat-icon">✓</div>
+            <div><p>RSVPs</p><strong>{{ stats.rsvps }}</strong><span>{{ stats.registered_rsvps }} registered</span></div>
+        </article>
+    </div>
+
+    <div class="portal-dashboard-grid">
+        <section class="portal-panel portal-panel-wide">
+            <div class="portal-panel-heading">
+                <div><p>Community</p><h2>Upcoming events</h2></div>
+                <a href="{% url 'admin:website_event_changelist' %}">View all</a>
+            </div>
+            {% if stats.upcoming_event_list %}
+            <div class="portal-table-wrap">
+                <table class="portal-table">
+                    <thead><tr><th>Event</th><th>Date</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                    {% for event in stats.upcoming_event_list %}
+                    <tr>
+                        <td><strong>{{ event.title }}</strong><small>{{ event.location|default:"Location not set" }}</small></td>
+                        <td>{{ event.start_date|date:"j M Y" }}{% if event.start_time %}<small>{{ event.start_time|time:"P" }}</small>{% endif %}</td>
+                        <td>{% if event.is_published %}<span class="portal-status success">Published</span>{% else %}<span class="portal-status">Draft</span>{% endif %}</td>
+                        <td><a class="portal-row-action" href="{% url 'admin:website_event_change' event.pk %}" aria-label="Edit {{ event.title }}">Edit</a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="portal-empty"><strong>No upcoming events</strong><span>Create an event to publish it on the calendar.</span></div>
+            {% endif %}
+        </section>
+
+        <section class="portal-panel">
+            <div class="portal-panel-heading">
+                <div><p>Registrations</p><h2>RSVP status</h2></div>
+            </div>
+            <div class="portal-status-list">
+                <div><span><i class="status-dot status-registered"></i>Registered</span><strong>{{ stats.registered_rsvps }}</strong></div>
+                <div><span><i class="status-dot status-attended"></i>Attended</span><strong>{{ stats.attended_rsvps }}</strong></div>
+                <div><span><i class="status-dot status-cancelled"></i>Cancelled</span><strong>{{ stats.cancelled_rsvps }}</strong></div>
+            </div>
+            <a class="portal-panel-link" href="{% url 'admin:website_rsvp_changelist' %}">Manage RSVPs <span>→</span></a>
+        </section>
+    </div>
+
+    <div class="portal-dashboard-grid portal-dashboard-bottom">
+        <section class="portal-panel">
+            <div class="portal-panel-heading">
+                <div><p>Activity</p><h2>Recent RSVPs</h2></div>
+                <a href="{% url 'admin:website_rsvp_changelist' %}">View all</a>
+            </div>
+            {% if stats.recent_rsvps %}
+            <div class="portal-activity-list">
+                {% for rsvp in stats.recent_rsvps %}
+                <a href="{% url 'admin:website_rsvp_change' rsvp.pk %}">
+                    <span class="portal-activity-avatar">{{ rsvp.full_name|first|upper }}</span>
+                    <div><strong>{{ rsvp.full_name }}</strong><small>{{ rsvp.event.title }}</small></div>
+                    <time>{{ rsvp.created_at|timesince }} ago</time>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="portal-empty"><strong>No RSVPs yet</strong><span>New registrations will appear here.</span></div>
+            {% endif %}
+        </section>
+
+        <section class="portal-panel">
+            <div class="portal-panel-heading">
+                <div><p>Audit</p><h2>Recent administration</h2></div>
+            </div>
+            {% if recent_actions %}
+            <div class="portal-activity-list">
+                {% for entry in recent_actions %}
+                <div class="portal-audit-row">
+                    <span class="portal-activity-avatar">{{ entry.user.get_username|first|upper }}</span>
+                    <div><strong>{{ entry.user.get_username }}</strong><small>{{ entry.get_change_message|default:"Updated record" }}</small></div>
+                    <time>{{ entry.action_time|timesince }}</time>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="portal-empty"><strong>No recent actions</strong><span>Administrative changes will appear here.</span></div>
+            {% endif %}
+        </section>
+    </div>
+</section>
+{% endblock %}

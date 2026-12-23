@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PyData Kampala connects the Uganda data community through talks, workshops, and open collaboration.">
     <title>{% block title %}PyData Kampala{% endblock %}</title>
+    {% block extra_head %}{% endblock %}
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=4">
 </head>
 <body id="top" class="min-h-screen overflow-x-hidden font-sans text-ink">
     {% block content %}{% endblock %}

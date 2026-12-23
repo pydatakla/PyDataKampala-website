@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate 'Log in' %} | PyData Kampala{% endblock %}
+{% block bodyclass %}login{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block object-tools %}{% endblock %}
+
+{% block content %}
+<main class="portal-login">
+    <section class="portal-login-brand">
+        <img class="portal-login-mark" src="{% static 'images/pydata-wordmark.png' %}" alt="PyData Kampala">
+        <p>PyData Kampala</p>
+        <h1>Administration Portal</h1>
+        <span>Manage events, RSVPs, pages, and account access.</span>
+    </section>
+    <section class="portal-login-card" aria-labelledby="login-heading">
+        <h2 id="login-heading">{% translate 'Sign in' %}</h2>
+        <p>Use your administrator account to continue.</p>
+        {% if form.errors and not form.non_field_errors %}
+            <p class="errornote">{% translate "Please correct the error below." %}</p>
+        {% endif %}
+        {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+        {% endif %}
+        <form action="{{ app_path }}" method="post" id="login-form">
+            {% csrf_token %}
+            <div class="portal-login-field">
+                {{ form.username.errors }}
+                <label for="{{ form.username.id_for_label }}">{% translate 'Username' %}</label>
+                {{ form.username }}
+            </div>
+            <div class="portal-login-field">
+                {{ form.password.errors }}
+                <label for="{{ form.password.id_for_label }}">{% translate 'Password' %}</label>
+                {{ form.password }}
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="portal-primary-button portal-login-submit">{% translate 'Sign in' %}</button>
+        </form>
+    </section>
+</main>
+{% endblock %}

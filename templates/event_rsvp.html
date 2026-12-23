@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }} | PyData Kampala{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="community-layout">
+    <section class="community-hero event-detail-hero">
+        <p class="eyebrow">Community event</p>
+        <h1>{{ event.title }}</h1>
+        <p>{{ event.start_date|date:"l, j M Y" }}{% if event.start_time %} · {{ event.start_time|time:"P" }}{% endif %}{% if event.location %} · {{ event.location }}{% endif %}</p>
+    </section>
+    <section class="community-section event-detail-layout">
+        <div class="event-description">
+            <p>{{ event.description|default:event.summary|linebreaksbr }}</p>
+        </div>
+        <form method="post" class="rsvp-form">
+            {% csrf_token %}
+            <h2>Reserve your place</h2>
+            {{ form.non_field_errors }}
+            <label for="{{ form.full_name.id_for_label }}">Name</label>
+            {{ form.full_name }}
+            {{ form.full_name.errors }}
+            <label for="{{ form.email.id_for_label }}">Email</label>
+            {{ form.email }}
+            {{ form.email.errors }}
+            <label for="{{ form.organization.id_for_label }}">Organization</label>
+            {{ form.organization }}
+            {{ form.organization.errors }}
+            <label for="{{ form.message.id_for_label }}">Message</label>
+            {{ form.message }}
+            {{ form.message.errors }}
+            <button type="submit" class="button button-primary">Submit RSVP</button>
+        </form>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

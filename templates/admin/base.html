@@ -1,0 +1,124 @@
+{% load i18n static tz %}
+{% get_current_language as LANGUAGE_CODE %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en-us' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="NONE,NOARCHIVE">
+    <title>{% block title %}PyData Kampala Administration{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'admin/css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'admin/css/nav_sidebar.css' %}">
+    <link rel="stylesheet" href="{% static 'admin/css/responsive.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=8">
+    {% block extrastyle %}{% endblock %}
+    {% block extrahead %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}{% if is_popup %} popup{% endif %}">
+<a href="#content-start" class="skip-to-content-link">Skip to main content</a>
+{% if not is_popup %}
+<aside id="portal-sidebar" class="portal-sidebar" aria-label="Administration navigation">
+    <div class="portal-brand">
+        <a href="{% url 'admin:index' %}" class="portal-brand-link" aria-label="PyData Kampala administration">
+            <span class="portal-brand-mark">P</span>
+            <span class="portal-brand-text"><strong>PyData Kampala</strong><small>Administration</small></span>
+        </a>
+        <button id="portal-sidebar-collapse" class="portal-sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true">
+            <span aria-hidden="true">‹</span>
+        </button>
+    </div>
+
+    <nav class="portal-navigation">
+        <p class="portal-nav-label">Workspace</p>
+        <a class="portal-nav-link{% if request.path == '/admin/' %} active{% endif %}" href="{% url 'admin:index' %}">
+            <span class="portal-nav-icon" aria-hidden="true">⌂</span><span>Dashboard</span>
+        </a>
+
+        <p class="portal-nav-label">Community</p>
+        <a class="portal-nav-link{% if '/website/event/' in request.path %} active{% endif %}" href="{% url 'admin:website_event_changelist' %}">
+            <span class="portal-nav-icon" aria-hidden="true">◷</span><span>Events &amp; Hangouts</span>
+        </a>
+        <a class="portal-nav-link{% if '/website/rsvp/' in request.path %} active{% endif %}" href="{% url 'admin:website_rsvp_changelist' %}">
+            <span class="portal-nav-icon" aria-hidden="true">✓</span><span>RSVPs</span>
+        </a>
+        <a class="portal-nav-link{% if '/website/page/' in request.path %} active{% endif %}" href="{% url 'admin:website_page_changelist' %}">
+            <span class="portal-nav-icon" aria-hidden="true">▤</span><span>Website Content</span>
+        </a>
+
+        {% if user.is_superuser %}
+        <p class="portal-nav-label">Administration</p>
+        <a class="portal-nav-link{% if '/auth/user/' in request.path %} active{% endif %}" href="{% url 'admin:auth_user_changelist' %}">
+            <span class="portal-nav-icon" aria-hidden="true">◎</span><span>User Management</span>
+        </a>
+        <a class="portal-nav-link{% if '/auth/group/' in request.path %} active{% endif %}" href="{% url 'admin:auth_group_changelist' %}">
+            <span class="portal-nav-icon" aria-hidden="true">⛨</span><span>Permissions &amp; Roles</span>
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="portal-profile">
+        <span class="portal-profile-avatar">{{ user.get_username|first|upper }}</span>
+        <div class="portal-profile-copy">
+            <strong>{% firstof user.get_full_name user.get_username %}</strong>
+            <small>{% if user.is_superuser %}Administrator{% else %}Staff{% endif %}</small>
+        </div>
+        <form method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="portal-profile-logout" aria-label="Log out" title="Log out">↗</button>
+        </form>
+    </div>
+</aside>
+
+<div class="portal-shell">
+    <header class="portal-topbar">
+        <div class="portal-title-wrap">
+            <button id="portal-mobile-menu" class="portal-mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+            <div>
+                <nav class="portal-breadcrumbs" aria-label="Breadcrumb">
+                    {% block breadcrumbs %}
+                    <a href="{% url 'admin:index' %}">Administration</a>
+                    {% if title %}<span>/</span><span>{{ title }}</span>{% endif %}
+                    {% endblock %}
+                </nav>
+                {% block content_title %}{% if title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+            </div>
+        </div>
+
+        <div class="portal-topbar-actions">
+            <form class="portal-global-search" action="{% url 'admin-search' %}" method="get" role="search">
+                <label for="portal-search-input" class="sr-only">Search administration</label>
+                <span aria-hidden="true">⌕</span>
+                <input id="portal-search-input" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search" autocomplete="off">
+            </form>
+            <a class="portal-view-site" href="/" title="View website" aria-label="View website">↗</a>
+        </div>
+    </header>
+
+    <main id="content-start" class="portal-main" tabindex="-1">
+        {% block messages %}
+            {% if messages %}
+                <ul class="messagelist portal-messages">
+                    {% for message in messages %}
+                        <li class="{{ message.tags }}">{{ message|capfirst }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endblock %}
+
+        <div id="content" class="{% block coltype %}portal-content{% endblock %}">
+            <div class="portal-page-tools">
+                {% block object-tools %}{% endblock %}
+            </div>
+            {% block content %}{{ content }}{% endblock %}
+        </div>
+    </main>
+</div>
+{% else %}
+<main class="portal-popup">
+    {% block popup_content %}{{ content }}{% endblock %}
+</main>
+{% endif %}
+<script src="{% static 'js/admin-portal.js' %}?v=1"></script>
+{% block extrabody %}{% endblock %}
+</body>
+</html>

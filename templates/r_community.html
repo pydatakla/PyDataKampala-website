@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}R Hangouts | PyData Kampala{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/r-community.css' %}?v=5">
+{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+
+<main class="r-community-page">
+    <section id="community" class="r-community-hero">
+        <div class="r-community-hero-inner">
+            <div class="r-community-hero-copy">
+                <p class="r-community-kicker">PYDATA KAMPALA · R HANGOUTS</p>
+                <h1>
+                    <span>R</span> Hangouts
+                </h1>
+                <p class="r-community-meta">EVERY THURSDAY · KAMPALA, UGANDA</p>
+                <p class="r-community-intro">
+                    A welcoming weekly meet-up for R users, statisticians, and researchers
+                    to connect, share knowledge, and explore data together.
+                </p>
+                <a href="#events" class="r-community-cta">
+                    JOIN THE NEXT HANGOUT
+                </a>
+            </div>
+            <div class="r-community-hero-image">
+                <figure class="r-community-logo-panel">
+                    <img
+                        src="{% static 'images/r-logo.png' %}"
+                        alt="R Project logo"
+                    >
+                    <figcaption>R HANGOUTS · KAMPALA, UGANDA</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="r-community" class="r-ecosystem-section">
+        <div class="r-ecosystem-inner">
+            <div class="r-ecosystem-intro">
+                <p class="r-ecosystem-kicker">R PROGRAMMING · OPEN SOURCE · COMMUNITY</p>
+                <h2>Explore, learn and build with R</h2>
+                <p class="r-ecosystem-description">
+                    Whether you are writing your first R script or exploring advanced statistical methods,
+                    there is a place for you in our community. Discover tools, exchange knowledge, and connect
+                    with people passionate about data.
+                </p>
+                <div class="r-ecosystem-actions">
+                    <a href="#r-hangouts" class="r-ecosystem-button r-ecosystem-button-primary">Join an R Hangout <span aria-hidden="true">→</span></a>
+                    <a href="#r-tools" class="r-ecosystem-button r-ecosystem-button-secondary">Explore R resources</a>
+                </div>
+            </div>
+
+            <div id="r-tools" class="r-tools-section">
+                <div class="r-tools-heading">
+                    <div>
+                        <p class="r-ecosystem-kicker">DISCOVER THE ECOSYSTEM</p>
+                        <h3>Your journey with R starts here.</h3>
+                    </div>
+                    <p>Explore the tools and technologies used by the R community to solve real-world data challenges.</p>
+                </div>
+
+                <div class="r-tools-grid">
+                    <article class="r-tool-card">
+                        <span class="r-tool-icon r-tool-icon-blue" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 15v3m5-8v8m5-13v13"/></svg>
+                        </span>
+                        <h4>Explore data</h4>
+                        <p>Clean, transform, explore, and visualize data using powerful R packages.</p>
+                        <div class="r-tool-tags">
+                            <span class="tool-tag">tidyverse</span>
+                            <span class="tool-tag">ggplot2</span>
+                            <span class="tool-tag">dplyr</span>
+                        </div>
+                        <a href="https://www.tidyverse.org/" target="_blank" rel="noopener noreferrer" class="r-tool-link">Explore tools <span aria-hidden="true">→</span></a>
+                    </article>
+
+                    <article class="r-tool-card">
+                        <span class="r-tool-icon r-tool-icon-orange" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3m-2.36-6.36-2.12 2.12m-8.48 8.48-2.12 2.12"/><circle cx="12" cy="12" r="4"/></svg>
+                        </span>
+                        <h4>Statistics &amp; modelling</h4>
+                        <p>Discover statistical computing, predictive modelling, and machine learning.</p>
+                        <div class="r-tool-tags">
+                            <span class="tool-tag">tidymodels</span>
+                            <span class="tool-tag">caret</span>
+                            <span class="tool-tag">mlr3</span>
+                        </div>
+                        <a href="https://www.tidymodels.org/" target="_blank" rel="noopener noreferrer" class="r-tool-link">Explore tools <span aria-hidden="true">→</span></a>
+                    </article>
+
+                    <article class="r-tool-card">
+                        <span class="r-tool-icon r-tool-icon-purple" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-12-4 14"/></svg>
+                        </span>
+                        <h4>Build &amp; create</h4>
+                        <p>Build interactive applications, create R packages, and publish reproducible research.</p>
+                        <div class="r-tool-tags">
+                            <span class="tool-tag">Shiny</span>
+                            <span class="tool-tag">Quarto</span>
+                            <span class="tool-tag">devtools</span>
+                        </div>
+                        <a href="https://shiny.posit.co/" target="_blank" rel="noopener noreferrer" class="r-tool-link">Explore tools <span aria-hidden="true">→</span></a>
+                    </article>
+
+                    <article class="r-tool-card">
+                        <span class="r-tool-icon r-tool-icon-green" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-11a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 4"/></svg>
+                        </span>
+                        <h4>Learn together</h4>
+                        <p>Share projects, discuss challenges, and learn from other R practitioners.</p>
+                        <div class="r-tool-tags">
+                            <span class="tool-tag">R Hangouts</span>
+                            <span class="tool-tag">Workshops</span>
+                            <span class="tool-tag">Meetups</span>
+                        </div>
+                        <a href="#r-hangouts" class="r-tool-link">Join the community <span aria-hidden="true">→</span></a>
+                    </article>
+                </div>
+            </div>
+
+            <div id="r-hangouts" class="r-hangout-callout">
+                <div class="r-hangout-callout-content">
+                    <p class="r-hangout-callout-kicker">CONNECT · SHARE · LEARN</p>
+                    <h3>Let’s talk R.</h3>
+                    <p>Our R Hangouts bring together data scientists, statisticians, researchers, and R enthusiasts to exchange ideas, showcase projects, and explore practical data solutions.</p>
+                    <div class="r-hangout-callout-actions">
+                        <a href="#events" class="r-hangout-callout-primary">Explore upcoming hangouts <span aria-hidden="true">→</span></a>
+                        <a href="{% url 'community' %}" class="r-hangout-callout-secondary">Meet the community</a>
+                    </div>
+                </div>
+                <span class="r-hangout-orbit r-hangout-orbit-large" aria-hidden="true"></span>
+                <span class="r-hangout-orbit r-hangout-orbit-small" aria-hidden="true"></span>
+            </div>
+        </div>
+    </section>
+
+    <section id="events" class="r-events-section">
+        <div class="r-events-inner">
+            <div class="r-events-heading">
+                <div>
+                    <p class="r-community-kicker">CONNECT · LEARN · BUILD</p>
+                    <h2>Upcoming Data Science Hangouts</h2>
+                </div>
+                <a href="{% url 'home' %}#community" class="r-community-link">
+                    Explore the community
+                </a>
+            </div>
+
+            <div class="r-events-grid">
+                <article class="r-event-card">
+                    <div class="r-event-image">
+                        <img
+                            src="{% static 'images/community-learn.jpg' %}"
+                            alt="PyData Kampala members at a community gathering"
+                        >
+                        <div class="r-event-date">
+                            <span>DEC</span>
+                            <strong>24</strong>
+                            <span>2026</span>
+                        </div>
+                    </div>
+                    <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
+                    <h3>Community connection session</h3>
+                    <p>Meet fellow data practitioners and share what you are working on.</p>
+                </article>
+
+                <article class="r-event-card">
+                    <div class="r-event-image">
+                        <img
+                            src="{% static 'images/community-share.jpg' %}"
+                            alt="PyData Kampala members sharing ideas"
+                        >
+                        <div class="r-event-date">
+                            <span>DEC</span>
+                            <strong>31</strong>
+                            <span>2026</span>
+                        </div>
+                    </div>
+                    <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
+                    <h3>Year-end data hangout</h3>
+                    <p>Reflect on the year, exchange insights, and plan new projects.</p>
+                </article>
+
+                <article class="r-event-card">
+                    <div class="r-event-image">
+                        <img
+                            src="{% static 'images/community-build.jpg' %}"
+                            alt="PyData Kampala members collaborating on projects"
+                        >
+                        <div class="r-event-date">
+                            <span>JAN</span>
+                            <strong>07</strong>
+                            <span>2027</span>
+                        </div>
+                    </div>
+                    <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
+                    <h3>New year, new data ideas</h3>
+                    <p>Bring a question, a dataset, or an idea to explore with the community.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer id="about" class="r-community-footer">
+    <div class="r-community-footer-inner">
+        <p class="r-community-footer-brand">PyData Kampala</p>
+        <p class="r-community-footer-copy">A community for Python, data science, and open source in Uganda.</p>
+        <div class="r-community-footer-links">
+            <a href="{% url 'join' %}">Get involved</a>
+            <a href="{% url 'resources' %}">Resources</a>
+            <a href="{% url 'events' %}">Events</a>
+        </div>
+    </div>
+</footer>
+{% endblock %}

@@ -1,4 +1,7 @@
+from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.shortcuts import render
+from .models import Event, Page, RSVP
 
 
 PAGE_CONTENT = {
@@ -127,6 +130,56 @@ PAGE_CONTENT = {
         'action_label': 'Explore events',
         'action_route': 'events',
     },
+    'meetups': {
+        'title': 'Monthly Meetups',
+        'eyebrow': 'Explore together',
+        'heading': 'Fresh ideas and shared learning, every month.',
+        'intro': 'PyData Kampala meetups bring people together to explore data science, statistics, machine learning, AI, and the tools behind them.',
+        'section_label': 'What to expect',
+        'section_heading': 'Learn through talks, demos, and discussion.',
+        'sections': [
+            {
+                'title': 'Community talks',
+                'description': 'Hear local practitioners share techniques, projects, and lessons from their work with data.',
+            },
+            {
+                'title': 'Practical demonstrations',
+                'description': 'Explore tools and workflows through demonstrations, including R techniques and statistical computing.',
+            },
+            {
+                'title': 'Open discussion',
+                'description': 'Ask questions, exchange perspectives, and connect with others interested in data and technology.',
+            },
+        ],
+        'callout_heading': 'Join the next meetup and learn with the community.',
+        'action_label': 'Get involved',
+        'action_route': 'join',
+    },
+    'open-source': {
+        'title': 'Open-Source & Local Projects',
+        'eyebrow': 'Collaborate and build',
+        'heading': 'Use open tools to work on locally meaningful challenges.',
+        'intro': 'Collaborate on R packages, statistical projects, and locally relevant datasets while growing your skills alongside other practitioners.',
+        'section_label': 'Build together',
+        'section_heading': 'Turn shared ideas into useful work.',
+        'sections': [
+            {
+                'title': 'Contribute to R packages',
+                'description': 'Learn how to collaborate on open-source R tools, improve documentation, and share reusable code.',
+            },
+            {
+                'title': 'Explore local datasets',
+                'description': 'Work with locally relevant data and make useful resources easier for the community to discover and use.',
+            },
+            {
+                'title': 'Apply data to real challenges',
+                'description': 'Bring statistical computing and data science to questions that matter to people and organizations in the region.',
+            },
+        ],
+        'callout_heading': 'Have an idea or project you would like to share?',
+        'action_label': 'Get involved',
+        'action_route': 'join',
+    },
 }
 
 
@@ -136,3 +189,38 @@ def home(request):
 
 def content_page(request, page_slug):
     return render(request, 'content_page.html', {'page': PAGE_CONTENT[page_slug]})
+
+
+def r_community(request):
+    return render(request, 'r_community.html')
+
+
+def admin_search(request):
+    query = request.GET.get('q', '').strip()
+    events = Event.objects.none()
+    pages = Page.objects.none()
+    rsvps = RSVP.objects.none()
+    users = get_user_model().objects.none()
+
+    if query:
+        events = Event.objects.filter(
+            Q(title__icontains=query) | Q(location__icontains=query) | Q(summary__icontains=query)
+        ).order_by('-start_date')[:20]
+        pages = Page.objects.filter(
+            Q(title__icontains=query) | Q(slug__icontains=query) | Q(heading__icontains=query)
+        ).order_by('title')[:20]
+        rsvps = RSVP.objects.filter(
+            Q(full_name__icontains=query) | Q(email__icontains=query) | Q(organization__icontains=query)
+        ).select_related('event').order_by('-created_at')[:20]
+        users = get_user_model().objects.filter(
+            Q(username__icontains=query) | Q(first_name__icontains=query) |
+            Q(last_name__icontains=query) | Q(email__icontains=query)
+        ).order_by('username')[:20]
+
+    return render(request, 'admin/search.html', {
+        'query': query,
+        'events': events,
+        'pages': pages,
+        'rsvps': rsvps,
+        'users': users,
+    })

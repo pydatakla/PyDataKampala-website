@@ -42,22 +42,37 @@
         </div>
         <div class="community-grid">
             <article class="community-card">
-                <span class="card-index">01 / LEARN</span>
-                <div class="card-icon icon-blue" aria-hidden="true">↗</div>
-                <h3>Make ideas practical</h3>
-                <p>Explore data science and Python through shared experience, discussion, and hands-on learning.</p>
+                <div class="community-card-image">
+                    <img src="{% static 'images/r-logo.png' %}" alt="R Project logo">
+                    <span class="card-index">01 / R USERS COMMUNITY</span>
+                </div>
+                <div class="community-card-content">
+                    <h3>R Hangouts &amp; Community Support</h3>
+                    <p>A welcoming space for R users and statisticians within PyData Kampala to connect, share knowledge, discuss statistical methods, and support one another in data analysis and research.</p>
+                    <a class="community-card-link" href="{% url 'r-community' %}">Explore R community <span aria-hidden="true">↗</span></a>
+                </div>
             </article>
             <article class="community-card">
-                <span class="card-index">02 / SHARE</span>
-                <div class="card-icon icon-orange" aria-hidden="true">⌘</div>
-                <h3>Bring your perspective</h3>
-                <p>Every question, project, and point of view can help someone else learn something new.</p>
+                <div class="community-card-image">
+                    <img src="{% static 'images/meetup-icon.svg' %}" alt="Meetup calendar and people icon">
+                    <span class="card-index">02 / EXPLORE</span>
+                </div>
+                <div class="community-card-content">
+                    <h3>Monthly Meetups</h3>
+                    <p>Discover new ideas in data science, statistics, machine learning, and AI through monthly talks, demonstrations, and community discussions. Explore R tools and techniques while connecting with fellow data enthusiasts.</p>
+                    <a class="community-card-link" href="{% url 'meetups' %}">Explore meetups <span aria-hidden="true">↗</span></a>
+                </div>
             </article>
             <article class="community-card">
-                <span class="card-index">03 / BUILD</span>
-                <div class="card-icon icon-green" aria-hidden="true">＋</div>
-                <h3>Create in the open</h3>
-                <p>Connect open-source tools and local knowledge to solve meaningful problems together.</p>
+                <div class="community-card-image">
+                    <img src="{% static 'images/open-source-icon.svg' %}" alt="Open-source code collaboration icon">
+                    <span class="card-index">03 / COLLABORATE</span>
+                </div>
+                <div class="community-card-content">
+                    <h3>Open-Source &amp; Local Projects</h3>
+                    <p>Collaborate on open-source R packages, statistical projects, and locally relevant datasets. Apply statistical computing and data science to real-world challenges while contributing to a growing community of practitioners.</p>
+                    <a class="community-card-link" href="{% url 'open-source' %}">Explore projects <span aria-hidden="true">↗</span></a>
+                </div>
             </article>
         </div>
     </section>
@@ -68,7 +83,7 @@
                 <p class="eyebrow">Meet, learn, contribute</p>
                 <h2>Good things happen when we get together.</h2>
                 <p>Join a meetup, share a talk idea, or help shape the next community activity. There is more than one way to take part.</p>
-                <a class="button button-light" href="#join">Find your way in <span aria-hidden="true">↗</span></a>
+                <a class="button button-light" href="{% url 'join' %}">Find your way in <span aria-hidden="true">↗</span></a>
             </div>
             <div class="events-art" aria-hidden="true">
                 <div class="orbit orbit-one"></div>
@@ -95,6 +110,7 @@
             <div><span>02</span><strong>Data science</strong><small>Ask better questions</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
             <div><span>03</span><strong>Open source</strong><small>Build in the open</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
         </div>
+        <a class="page-home-link explore-link" href="{% url 'resources' %}">Explore PyData <span aria-hidden="true">↗</span></a>
     </section>
 
     <section id="join" class="join-section">
@@ -102,7 +118,7 @@
             <p class="eyebrow">Your next step</p>
             <h2>There’s room for you<br>in this community.</h2>
             <p>Come as you are, bring your curiosity, and help make PyData Kampala a welcoming place to learn and share.</p>
-            <a class="button button-primary" href="#events">Explore ways to participate <span aria-hidden="true">↗</span></a>
+            <a class="button button-primary" href="{% url 'join' %}">Explore ways to participate <span aria-hidden="true">↗</span></a>
         </div>
         <div class="join-mark" aria-hidden="true">Py<span>+</span></div>
     </section>
