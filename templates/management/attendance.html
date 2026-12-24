@@ -1,0 +1,95 @@
+{% extends "admin/base.html" %}
+{% block title %}Attendance Management | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><span>Attendance</span>{% endblock %}
+{% block content_title %}<h1>Attendance Management</h1>{% endblock %}
+{% block secondary_navigation %}
+<nav class="management-secondary-nav attendance-secondary-nav" aria-label="Event management">
+    <div class="management-secondary-tabs">
+        <a href="{% url 'management_portal:dashboard' %}">Upcoming events</a>
+        <a href="{% url 'admin:website_rsvp_changelist' %}">RSVPs</a>
+        <a class="active" href="{% url 'management_portal:attendance' %}">Attendance</a>
+    </div>
+    <form class="attendance-secondary-search" method="get">
+        <label for="attendance-search" class="sr-only">Search participants</label>
+        <input id="attendance-search" type="search" name="q" value="{{ query }}" placeholder="Search participants">
+        <button type="submit">Search</button>
+    </form>
+</nav>
+{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="attendance-table-panel">
+        <form method="post" class="attendance-toolbar" id="management-attendance-bulk">
+            {% csrf_token %}
+            <strong>{{ page.paginator.count }} participant{{ page.paginator.count|pluralize }}</strong>
+            <div>
+                <select name="action"><option value="">Bulk action</option><option value="check_in">Mark attended / check in</option><option value="attended">Mark attended</option><option value="absent">Mark absent</option></select>
+                <button type="submit">Apply</button>
+                <a href="?{{ request.GET.urlencode }}{% if request.GET.urlencode %}&amp;{% endif %}export=csv">Export CSV</a>
+            </div>
+        </form>
+        <div class="attendance-table-wrap">
+            {% if page.object_list %}
+            <table class="attendance-table">
+                <thead><tr>
+                    <th><input type="checkbox" id="management-select-all"></th>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'full_name' %}-full_name{% else %}full_name{% endif %}&amp;page_size={{ page_size }}">Full Name</a></th>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'email' %}-email{% else %}email{% endif %}&amp;page_size={{ page_size }}">Email Address</a></th>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'event' %}-event{% else %}event{% endif %}&amp;page_size={{ page_size }}">Event Name</a></th>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'status' %}-status{% else %}status{% endif %}&amp;page_size={{ page_size }}">RSVP Status</a></th>
+                    <th>Attendance Status</th><th>Check-in Time</th><th>Actions</th>
+                </tr></thead>
+                <tbody>
+                {% for rsvp in page.object_list %}
+                <tr>
+                    <td><input type="checkbox" name="rsvp_ids" value="{{ rsvp.pk }}" form="management-attendance-bulk" class="management-attendance-check"></td>
+                    <td><strong>{{ rsvp.full_name }}</strong><small>{{ rsvp.organization|default:"" }}</small></td>
+                    <td>{{ rsvp.email }}</td>
+                    <td>{{ rsvp.event.title }}</td>
+                    <td><span class="attendance-badge">{{ rsvp.get_status_display }}</span></td>
+                    <td>{% if rsvp.attendance %}<span class="attendance-badge {{ rsvp.attendance.status }}">{{ rsvp.attendance.get_status_display }}</span>{% else %}<span class="attendance-badge not_checked_in">Not checked in</span>{% endif %}</td>
+                    <td>{% if rsvp.attendance.checked_in_at %}{{ rsvp.attendance.checked_in_at|date:"j M Y, P" }}{% else %}—{% endif %}</td>
+                    <td>
+                        <form method="post" class="attendance-actions">
+                            {% csrf_token %}
+                            <input type="hidden" name="rsvp_ids" value="{{ rsvp.pk }}">
+                            <button type="submit" name="action" value="check_in">Check in</button>
+                            <button type="submit" name="action" value="absent">Absent</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="attendance-empty"><div><strong>No participants found</strong><p>Try changing the search or filters.</p></div></div>
+            {% endif %}
+        </div>
+        <div class="management-table-footer">
+            <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+            <form method="get" class="management-page-size">
+                <input type="hidden" name="q" value="{{ query }}">
+                <input type="hidden" name="sort" value="{{ sort }}">
+                <label>Rows
+                    <select name="page_size" onchange="this.form.submit()">
+                        <option value="10" {% if page_size == "10" %}selected{% endif %}>10</option>
+                        <option value="25" {% if page_size == "25" %}selected{% endif %}>25</option>
+                        <option value="50" {% if page_size == "50" %}selected{% endif %}>50</option>
+                        <option value="100" {% if page_size == "100" %}selected{% endif %}>100</option>
+                    </select>
+                </label>
+            </form>
+            <nav class="management-pagination" aria-label="Attendance pagination">
+                {% if page.has_previous %}<a href="?q={{ query }}&amp;sort={{ sort }}&amp;page_size={{ page_size }}&amp;page={{ page.previous_page_number }}">←</a>{% endif %}
+                <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a href="?q={{ query }}&amp;sort={{ sort }}&amp;page_size={{ page_size }}&amp;page={{ page.next_page_number }}">→</a>{% endif %}
+            </nav>
+        </div>
+    </div>
+</section>
+<script>
+document.getElementById('management-select-all')?.addEventListener('change', function () {
+    document.querySelectorAll('.management-attendance-check').forEach(function (checkbox) { checkbox.checked = this.checked; }, this);
+});
+</script>
+{% endblock %}

@@ -59,7 +59,6 @@
                 <div class="r-tools-heading">
                     <div>
                         <p class="r-ecosystem-kicker">DISCOVER THE ECOSYSTEM</p>
-                        <h3>Your journey with R starts here.</h3>
                     </div>
                     <p>Explore the tools and technologies used by the R community to solve real-world data challenges.</p>
                 </div>
@@ -152,56 +151,52 @@
             </div>
 
             <div class="r-events-grid">
+                {% for event in events %}
                 <article class="r-event-card">
-                    <div class="r-event-image">
-                        <img
-                            src="{% static 'images/community-learn.jpg' %}"
-                            alt="PyData Kampala members at a community gathering"
-                        >
-                        <div class="r-event-date">
-                            <span>DEC</span>
-                            <strong>24</strong>
-                            <span>2026</span>
+                    {% if event.get_absolute_url %}
+                    <a href="{{ event.get_absolute_url }}" class="r-event-link">
+                    {% endif %}
+                        <div class="r-event-image">
+                            {% if event.image %}
+                                <img src="{{ event.image.url }}" alt="{{ event.title|default:event.name }}">
+                            {% elif event.image_url %}
+                                <img src="{{ event.image_url }}" alt="{{ event.title|default:event.name }}">
+                            {% else %}
+                                <img src="{% static 'images/community-learn.jpg' %}" alt="{{ event.title|default:event.name }}">
+                            {% endif %}
+                            <div class="r-event-date">
+                                {% if event.date %}
+                                    <span>{{ event.date|date:"M"|upper }}</span>
+                                    <strong>{{ event.date|date:"d" }}</strong>
+                                    <span>{{ event.date|date:"Y" }}</span>
+                                {% elif event.start_date %}
+                                    <span>{{ event.start_date|date:"M"|upper }}</span>
+                                    <strong>{{ event.start_date|date:"d" }}</strong>
+                                    <span>{{ event.start_date|date:"Y" }}</span>
+                                {% elif event.event_date %}
+                                    <span>{{ event.event_date|date:"M"|upper }}</span>
+                                    <strong>{{ event.event_date|date:"d" }}</strong>
+                                    <span>{{ event.event_date|date:"Y" }}</span>
+                                {% else %}
+                                    <span>DATE</span>
+                                    <strong>TBA</strong>
+                                {% endif %}
+                            </div>
                         </div>
-                    </div>
-                    <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
-                    <h3>Community connection session</h3>
-                    <p>Meet fellow data practitioners and share what you are working on.</p>
+                        {% if event.category %}
+                            <span class="r-event-tag">{{ event.category|upper }}</span>
+                        {% else %}
+                            <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
+                        {% endif %}
+                        <h3>{{ event.title|default:event.name }}</h3>
+                        <p>{{ event.description|default:event.summary }}</p>
+                    {% if event.get_absolute_url %}
+                    </a>
+                    {% endif %}
                 </article>
-
-                <article class="r-event-card">
-                    <div class="r-event-image">
-                        <img
-                            src="{% static 'images/community-share.jpg' %}"
-                            alt="PyData Kampala members sharing ideas"
-                        >
-                        <div class="r-event-date">
-                            <span>DEC</span>
-                            <strong>31</strong>
-                            <span>2026</span>
-                        </div>
-                    </div>
-                    <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
-                    <h3>Year-end data hangout</h3>
-                    <p>Reflect on the year, exchange insights, and plan new projects.</p>
-                </article>
-
-                <article class="r-event-card">
-                    <div class="r-event-image">
-                        <img
-                            src="{% static 'images/community-build.jpg' %}"
-                            alt="PyData Kampala members collaborating on projects"
-                        >
-                        <div class="r-event-date">
-                            <span>JAN</span>
-                            <strong>07</strong>
-                            <span>2027</span>
-                        </div>
-                    </div>
-                    <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
-                    <h3>New year, new data ideas</h3>
-                    <p>Bring a question, a dataset, or an idea to explore with the community.</p>
-                </article>
+                {% empty %}
+                <p>No upcoming hangouts have been announced yet.</p>
+                {% endfor %}
             </div>
         </div>
     </section>

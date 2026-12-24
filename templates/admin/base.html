@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'admin/css/base.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/nav_sidebar.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/responsive.css' %}">
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=10">
     {% block extrastyle %}{% endblock %}
     {% block extrahead %}{% endblock %}
 </head>
@@ -20,7 +20,7 @@
 <aside id="portal-sidebar" class="portal-sidebar" aria-label="Administration navigation">
     <div class="portal-brand">
         <a href="{% url 'admin:index' %}" class="portal-brand-link" aria-label="PyData Kampala administration">
-            <span class="portal-brand-mark">P</span>
+            <span class="portal-brand-mark"><img src="{% static 'images/pydata.png' %}" alt=""></span>
             <span class="portal-brand-text"><strong>PyData Kampala</strong><small>Administration</small></span>
         </a>
         <button id="portal-sidebar-collapse" class="portal-sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true">
@@ -35,11 +35,11 @@
         </a>
 
         <p class="portal-nav-label">Community</p>
-        <a class="portal-nav-link{% if '/website/event/' in request.path %} active{% endif %}" href="{% url 'admin:website_event_changelist' %}">
-            <span class="portal-nav-icon" aria-hidden="true">◷</span><span>Events &amp; Hangouts</span>
+        <a class="portal-nav-link{% if '/manage/' in request.path %} active{% endif %}" href="{% url 'management_portal:dashboard' %}">
+            <span class="portal-nav-icon" aria-hidden="true">▣</span><span>Events Management</span>
         </a>
-        <a class="portal-nav-link{% if '/website/rsvp/' in request.path %} active{% endif %}" href="{% url 'admin:website_rsvp_changelist' %}">
-            <span class="portal-nav-icon" aria-hidden="true">✓</span><span>RSVPs</span>
+        <a class="portal-nav-link{% if request.path == '/admin/attendance/' %} active{% endif %}" href="{% url 'admin-attendance' %}">
+            <span class="portal-nav-icon" aria-hidden="true">◎</span><span>Attendance</span>
         </a>
         <a class="portal-nav-link{% if '/website/page/' in request.path %} active{% endif %}" href="{% url 'admin:website_page_changelist' %}">
             <span class="portal-nav-icon" aria-hidden="true">▤</span><span>Website Content</span>
@@ -94,6 +94,8 @@
         </div>
     </header>
 
+    {% block secondary_navigation %}{% endblock %}
+
     <main id="content-start" class="portal-main" tabindex="-1">
         {% block messages %}
             {% if messages %}
@@ -106,9 +108,7 @@
         {% endblock %}
 
         <div id="content" class="{% block coltype %}portal-content{% endblock %}">
-            <div class="portal-page-tools">
-                {% block object-tools %}{% endblock %}
-            </div>
+            {% block object-tools %}{% endblock %}
             {% block content %}{{ content }}{% endblock %}
         </div>
     </main>

@@ -1,0 +1,345 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}Attendance | PyData Kampala{% endblock %}
+{% block breadcrumbs %}
+<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>Attendance</span>
+{% endblock %}
+{% block content_title %}<h1>Attendance Management</h1>{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin.css' %}?v=9">
+<style>
+.attendance-page { display: grid; gap: 18px; }
+.attendance-filter-form {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    background: #fff;
+}
+.attendance-filter-form label {
+    display: grid;
+    gap: 6px;
+    color: var(--admin-muted);
+    font-size: 11px;
+    font-weight: 800;
+}
+.attendance-filter-form input,
+.attendance-filter-form select {
+    width: 100%;
+    min-height: 38px;
+    border: 1px solid #ccd3da;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--admin-text);
+    padding: 8px 10px;
+}
+.attendance-filter-actions { display: flex; gap: 8px; }
+.attendance-filter-actions button,
+.attendance-filter-actions a {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--admin-text);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 0 12px;
+    text-decoration: none;
+}
+.attendance-filter-actions .attendance-primary {
+    border-color: var(--admin-primary);
+    background: var(--admin-primary);
+    color: #fff;
+}
+.attendance-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.attendance-stat-card {
+    min-height: 106px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    background: #fff;
+    padding: 16px;
+}
+.attendance-stat-card span {
+    color: var(--admin-muted);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+.attendance-stat-card strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 26px;
+}
+.attendance-table-panel {
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+.attendance-toolbar {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--admin-border);
+}
+.attendance-toolbar strong { font-size: 13px; }
+.attendance-toolbar form { display: flex; align-items: center; gap: 8px; }
+.attendance-toolbar select,
+.attendance-toolbar button,
+.attendance-toolbar a {
+    min-height: 36px;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--admin-text);
+    font-size: 12px;
+    padding: 0 10px;
+}
+.attendance-toolbar button { cursor: pointer; font-weight: 800; }
+.attendance-toolbar a {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+.attendance-table-wrap { width: 100%; overflow-x: auto; }
+.attendance-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+}
+.attendance-table th,
+.attendance-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eef0f2;
+    text-align: left;
+}
+.attendance-table th {
+    background: #fafbfc;
+    color: var(--admin-muted);
+    font-size: 10px;
+    text-transform: uppercase;
+}
+.attendance-table td { font-size: 12px; }
+.attendance-person strong,
+.attendance-person small { display: block; }
+.attendance-person small { margin-top: 3px; color: var(--admin-muted); }
+.attendance-badge {
+    display: inline-flex;
+    min-height: 24px;
+    align-items: center;
+    border-radius: 999px;
+    background: #edf3f7;
+    color: #416f91;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 0 8px;
+}
+.attendance-badge.attended { background: #eaf6ee; color: #1f7a42; }
+.attendance-badge.absent { background: #fdecec; color: #a33c2b; }
+.attendance-badge.not_checked_in { background: #f1f3f5; color: #64748b; }
+.attendance-actions { display: flex; gap: 6px; white-space: nowrap; }
+.attendance-actions form { display: flex; gap: 6px; }
+.attendance-actions button {
+    min-height: 32px;
+    border: 1px solid var(--admin-border);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--admin-text);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 0 8px;
+}
+.attendance-actions .attended-action {
+    border-color: #b9dac4;
+    background: #eff7f1;
+    color: #27643b;
+}
+.attendance-actions .absent-action {
+    border-color: #efcaca;
+    background: #fff4f4;
+    color: #9a3838;
+}
+.attendance-empty {
+    min-height: 230px;
+    display: grid;
+    place-items: center;
+    color: var(--admin-muted);
+    text-align: center;
+}
+.attendance-pagination {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--admin-border);
+}
+.attendance-pagination a {
+    color: var(--admin-primary-dark);
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+@media (max-width: 820px) {
+    .attendance-filter-form { grid-template-columns: 1fr 1fr; }
+    .attendance-stat-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+    .attendance-filter-form,
+    .attendance-stat-grid { grid-template-columns: 1fr; }
+    .attendance-toolbar { align-items: flex-start; flex-direction: column; }
+    .attendance-toolbar form { width: 100%; flex-wrap: wrap; }
+    .attendance-toolbar select { flex: 1; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="attendance-page">
+    <form class="attendance-filter-form" method="get">
+        <label>Search
+            <input type="search" name="q" value="{{ query }}" placeholder="Name, email, event...">
+        </label>
+        <label>Event
+            <select name="event">
+                <option value="">All events</option>
+                {% for event in events %}
+                <option value="{{ event.pk }}" {% if selected_event_id == event.pk|stringformat:"s" %}selected{% endif %}>{{ event.title }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>RSVP status
+            <select name="rsvp_status">
+                <option value="">All RSVP statuses</option>
+                <option value="registered" {% if selected_rsvp_status == "registered" %}selected{% endif %}>Registered</option>
+                <option value="attended" {% if selected_rsvp_status == "attended" %}selected{% endif %}>Attended</option>
+                <option value="cancelled" {% if selected_rsvp_status == "cancelled" %}selected{% endif %}>Cancelled</option>
+            </select>
+        </label>
+        <label>Attendance
+            <select name="attendance_status">
+                <option value="">All attendance statuses</option>
+                <option value="attended" {% if selected_attendance_status == "attended" %}selected{% endif %}>Attended</option>
+                <option value="absent" {% if selected_attendance_status == "absent" %}selected{% endif %}>Absent</option>
+                <option value="not_checked_in" {% if selected_attendance_status == "not_checked_in" %}selected{% endif %}>Not checked in</option>
+            </select>
+        </label>
+        <div class="attendance-filter-actions">
+            <button class="attendance-primary" type="submit">Apply</button>
+            <a href="{% url 'admin-attendance' %}">Clear</a>
+        </div>
+    </form>
+
+    <div class="attendance-stat-grid">
+        <article class="attendance-stat-card"><div><span>Total Registered</span><strong>{{ total_registered }}</strong></div></article>
+        <article class="attendance-stat-card"><div><span>Total Attended</span><strong>{{ total_attended }}</strong></div></article>
+        <article class="attendance-stat-card"><div><span>Total Absent</span><strong>{{ total_absent }}</strong></div></article>
+        <article class="attendance-stat-card"><div><span>Attendance Rate</span><strong>{{ attendance_rate }}%</strong></div></article>
+    </div>
+
+    <div class="attendance-table-panel">
+        <div class="attendance-toolbar">
+            <strong>{{ page.paginator.count }} participant{{ page.paginator.count|pluralize }}</strong>
+            <form method="post" id="attendance-bulk-form">
+                {% csrf_token %}
+                <select name="action" aria-label="Bulk attendance action">
+                    <option value="">Bulk action</option>
+                    <option value="check_in">Mark attended / check in</option>
+                    <option value="attended">Mark attended</option>
+                    <option value="absent">Mark absent</option>
+                </select>
+                <button type="submit">Apply</button>
+                <a href="?{{ request.GET.urlencode }}{% if request.GET.urlencode %}&amp;{% endif %}export=csv">Export CSV</a>
+            </div>
+        </div>
+        <div class="attendance-table-wrap">
+            {% if page.object_list %}
+            <table class="attendance-table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="attendance-select-all" aria-label="Select all participants"></th>
+                        <th>Full Name</th>
+                        <th>Email Address</th>
+                        <th>Event Name</th>
+                        <th>RSVP Status</th>
+                        <th>Attendance Status</th>
+                        <th>Check-in Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rsvp in page.object_list %}
+                    <tr>
+                        <td><input type="checkbox" name="rsvp_ids" value="{{ rsvp.pk }}" class="attendance-row-check" form="attendance-bulk-form"></td>
+                        <td><div class="attendance-person"><strong>{{ rsvp.full_name }}</strong><small>{{ rsvp.organization|default:"" }}</small></div></td>
+                        <td>{{ rsvp.email }}</td>
+                        <td>{{ rsvp.event.title }}</td>
+                        <td><span class="attendance-badge">{{ rsvp.get_status_display }}</span></td>
+                        <td>
+                            {% if rsvp.attendance %}
+                            <span class="attendance-badge {{ rsvp.attendance.status }}">{{ rsvp.attendance.get_status_display }}</span>
+                            {% else %}
+                            <span class="attendance-badge not_checked_in">Not checked in</span>
+                            {% endif %}
+                        </td>
+                        <td>{% if rsvp.attendance.checked_in_at %}{{ rsvp.attendance.checked_in_at|date:"j M Y, P" }}{% else %}—{% endif %}</td>
+                        <td>
+                            <div class="attendance-actions">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="rsvp_ids" value="{{ rsvp.pk }}">
+                                    <button class="attended-action" type="submit" name="action" value="check_in">Check in</button>
+                                    <button type="submit" name="action" value="attended">Attended</button>
+                                    <button class="absent-action" type="submit" name="action" value="absent">Absent</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="attendance-empty"><div><strong>No participants found</strong><p>Try changing your search or filters.</p></div></div>
+            {% endif %}
+        </div>
+        {% if page.paginator.num_pages > 1 %}
+        <div class="attendance-pagination">
+            <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            <div>
+                {% if page.has_previous %}<a href="?{{ request.GET.urlencode }}&amp;page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+                {% if page.has_next %}<a href="?{{ request.GET.urlencode }}&amp;page={{ page.next_page_number }}">Next →</a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </form>
+</div>
+<script>
+document.getElementById('attendance-select-all')?.addEventListener('change', function () {
+    document.querySelectorAll('.attendance-row-check').forEach(function (checkbox) {
+        checkbox.checked = this.checked;
+    }, this);
+});
+</script>
+{% endblock %}

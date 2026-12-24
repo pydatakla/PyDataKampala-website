@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="{% static 'admin/css/changelists.css' %}">
 {% if cl.formset %}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endif %}
 {% if cl.opts.model_name == 'rsvp' %}
-<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
 <style>
 .rsvp-datatable-toolbar {
     display: flex;
@@ -90,6 +89,25 @@
     .rsvp-datatable-toolbar { align-items: flex-start; flex-direction: column; }
     #rsvp-result-table { min-width: 720px; }
 }
+.model-rsvp .portal-table-panel.filtered {
+    align-items: stretch;
+}
+.model-rsvp .portal-filter-panel {
+    height: 100%;
+}
+.model-rsvp .portal-table-content {
+    width: 100%;
+}
+.model-rsvp .portal-search-wrap {
+    display: flex;
+}
+#rsvp-result-table {
+    table-layout: auto;
+}
+#rsvp-result-table th,
+#rsvp-result-table td {
+    white-space: normal;
+}
 </style>
 {% endif %}
 {% endblock %}
@@ -97,10 +115,6 @@
 {% block extrahead %}
 {{ block.super }}
 <script src="{% static 'admin/js/filters.js' %}" defer></script>
-{% if cl.opts.model_name == 'rsvp' %}
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
-{% endif %}
 {% endblock %}
 
 {% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} change-list{% endblock %}
@@ -108,10 +122,32 @@
 {% block breadcrumbs %}<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>{{ cl.opts.verbose_name_plural|capfirst }}</span>{% endblock %}
 {% block content_title %}<h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>{% endblock %}
 
+{% block secondary_navigation %}
+{% if cl.opts.model_name == 'rsvp' %}
+<nav class="management-secondary-nav rsvp-secondary-nav" aria-label="Event management">
+    <div class="management-secondary-tabs">
+        <a href="{% url 'management_portal:dashboard' %}">Upcoming events</a>
+        <a class="active" href="{% url 'admin:website_rsvp_changelist' %}">RSVPs</a>
+        <a href="{% url 'management_portal:attendance' %}">Attendance</a>
+    </div>
+    <form class="attendance-secondary-search" method="get" action=".">
+        <label for="rsvp-search" class="sr-only">Search RSVPs</label>
+        <input id="rsvp-search" type="search" name="q" value="{{ cl.query }}" placeholder="Search RSVPs">
+        <button type="submit">Search</button>
+    </form>
+    <div class="management-secondary-actions">
+        <a class="management-secondary-button" href="{% url 'admin:website_rsvp_add' %}">＋ Add RSVP</a>
+    </div>
+</nav>
+{% endif %}
+{% endblock %}
+
 {% block object-tools %}
+{% if cl.opts.model_name != 'user' and cl.opts.model_name != 'rsvp' %}
 <ul class="object-tools portal-object-tools">
 {% block object-tools-items %}{% change_list_object_tools %}{% endblock %}
 </ul>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -123,7 +159,7 @@
 
     <div class="portal-table-panel{% if cl.has_filters %} filtered{% endif %}" id="changelist">
         {% block filters %}
-        {% if cl.has_filters %}
+        {% if cl.has_filters and cl.opts.model_name != 'rsvp' and cl.opts.model_name != 'user' and cl.opts.model_name != 'page' and cl.opts.model_name != 'event' %}
         <aside id="changelist-filter" class="portal-filter-panel" aria-label="{% translate 'Filters' %}">
             <div class="portal-filter-heading">
                 <h2>{% translate 'Filter' %}</h2>
@@ -137,7 +173,12 @@
         <div class="portal-table-content">
             {% block search %}
                 {% if cl.opts.model_name != 'rsvp' %}
-                <div class="portal-search-wrap">{% search_form cl %}</div>
+                <div class="portal-search-wrap">
+                    {% search_form cl %}
+                    {% if cl.opts.model_name == 'user' %}
+                    <a class="portal-user-add-button" href="{% url 'admin:auth_user_add' %}">＋ Add user</a>
+                    {% endif %}
+                </div>
                 {% endif %}
             {% endblock %}
             {% block date_hierarchy %}{% if cl.date_hierarchy %}{% date_hierarchy cl %}{% endif %}{% endblock %}
@@ -155,6 +196,21 @@
                     </div>
                     <div class="portal-table-content" id="rsvp-table-wrap">
                         {% result_list cl %}
+                    </div>
+                    <div class="management-table-footer rsvp-table-footer">
+                        <span>Showing {{ cl.result_count }} RSVP{{ cl.result_count|pluralize }}</span>
+                        <form method="get" class="management-page-size">
+                            <input type="hidden" name="q" value="{{ cl.query }}">
+                            <label>Rows
+                                <select name="page_size" onchange="this.form.submit()">
+                                    <option value="10" {% if request.GET.page_size == "10" %}selected{% endif %}>10</option>
+                                    <option value="25" {% if request.GET.page_size == "25" or not request.GET.page_size %}selected{% endif %}>25</option>
+                                    <option value="50" {% if request.GET.page_size == "50" %}selected{% endif %}>50</option>
+                                    <option value="100" {% if request.GET.page_size == "100" %}selected{% endif %}>100</option>
+                                </select>
+                            </label>
+                        </form>
+                        <nav class="management-pagination" aria-label="RSVP pagination">{% pagination cl %}</nav>
                     </div>
                     {% else %}
                     <div class="portal-rsvp-empty">

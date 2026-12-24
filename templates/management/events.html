@@ -1,0 +1,61 @@
+{% extends "admin/base.html" %}
+{% block title %}Events | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><span>Events</span>{% endblock %}
+{% block content_title %}<h1>Events</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <form class="management-toolbar" method="get">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search events, categories, or locations">
+        <button type="submit">Search</button>
+        <a class="portal-primary-button" href="{% url 'management_portal:event-add' %}">＋ New event</a>
+    </form>
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if page.object_list %}
+            <table class="portal-table">
+                <thead><tr>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'title' %}-title{% else %}title{% endif %}&amp;page_size={{ page_size }}">Event</a></th>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'start_date' %}-start_date{% else %}start_date{% endif %}&amp;page_size={{ page_size }}">Date</a></th>
+                    <th><a href="?q={{ query }}&amp;sort={% if sort == 'location' %}-location{% else %}location{% endif %}&amp;page_size={{ page_size }}">Location</a></th>
+                    <th>Status</th><th>RSVPs</th><th></th>
+                </tr></thead>
+                <tbody>
+                {% for event in page.object_list %}
+                <tr>
+                    <td><strong>{{ event.title }}</strong><small>{{ event.category }}</small></td>
+                    <td>{{ event.start_date|date:"j M Y" }}{% if event.start_time %}<small>{{ event.start_time|time:"P" }}</small>{% endif %}</td>
+                    <td>{{ event.location|default:"Not set" }}</td>
+                    <td>{% if event.is_published %}<span class="portal-status success">Published</span>{% else %}<span class="portal-status">Draft</span>{% endif %}</td>
+                    <td>{{ event.rsvps.count }}</td>
+                    <td><a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>No events found</strong><span>Try another search or create an event.</span></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="management-table-footer">
+        <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+        <form method="get" class="management-page-size">
+            <input type="hidden" name="q" value="{{ query }}">
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <label>Rows
+                <select name="page_size" onchange="this.form.submit()">
+                    <option value="10" {% if page_size == "10" %}selected{% endif %}>10</option>
+                    <option value="25" {% if page_size == "25" %}selected{% endif %}>25</option>
+                    <option value="50" {% if page_size == "50" %}selected{% endif %}>50</option>
+                    <option value="100" {% if page_size == "100" %}selected{% endif %}>100</option>
+                </select>
+            </label>
+        </form>
+        <nav class="management-pagination" aria-label="Events pagination">
+            {% if page.has_previous %}<a href="?q={{ query }}&amp;sort={{ sort }}&amp;page_size={{ page_size }}&amp;page={{ page.previous_page_number }}">←</a>{% endif %}
+            <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?q={{ query }}&amp;sort={{ sort }}&amp;page_size={{ page_size }}&amp;page={{ page.next_page_number }}">→</a>{% endif %}
+        </nav>
+    </div>
+</section>
+{% endblock %}

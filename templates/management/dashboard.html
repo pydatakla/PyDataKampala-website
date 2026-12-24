@@ -1,0 +1,69 @@
+{% extends "admin/base.html" %}
+{% block title %}Events Management | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><span>Dashboard</span>{% endblock %}
+{% block content_title %}<h1>Events Management</h1>{% endblock %}
+{% block secondary_navigation %}
+<nav class="management-secondary-nav" aria-label="Event management">
+    <div class="management-secondary-tabs">
+        <a class="active" href="{% url 'management_portal:dashboard' %}">Upcoming events</a>
+        <a href="{% url 'admin:website_rsvp_changelist' %}">RSVPs</a>
+        <a href="{% url 'management_portal:attendance' %}">Attendance</a>
+    </div>
+    <div class="management-secondary-actions">
+        <a class="management-secondary-button" href="{% url 'management_portal:events' %}">View all events</a>
+        <a class="portal-primary-button" href="{% url 'management_portal:event-add' %}">＋ New event</a>
+    </div>
+</nav>
+{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            <div class="portal-search-wrap"><strong>Upcoming events</strong></div>
+            {% if upcoming_events %}
+            <table class="portal-table">
+                <thead><tr>
+                    <th><a href="?sort={% if sort == 'title' %}-title{% else %}title{% endif %}&amp;page_size={{ page_size }}">Event</a></th>
+                    <th><a href="?sort={% if sort == 'start_date' %}-start_date{% else %}start_date{% endif %}&amp;page_size={{ page_size }}">Date</a></th>
+                    <th><a href="?sort={% if sort == 'location' %}-location{% else %}location{% endif %}&amp;page_size={{ page_size }}">Location</a></th>
+                    <th><a href="?sort={% if sort == 'rsvps' %}-rsvps{% else %}rsvps{% endif %}&amp;page_size={{ page_size }}">RSVPs</a></th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                {% for event in upcoming_events.object_list %}
+                <tr>
+                    <td><strong>{{ event.title }}</strong><small>{{ event.category }}</small></td>
+                    <td>{{ event.start_date|date:"j M Y" }}{% if event.start_time %}<small>{{ event.start_time|time:"P" }}</small>{% endif %}</td>
+                    <td>{{ event.location|default:"Not set" }}</td>
+                    <td>{{ event.rsvps.count }}</td>
+                    <td><a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>No upcoming events</strong><span>Create a published event to get started.</span></div>
+            {% endif %}
+            <div class="management-table-footer">
+                <span>Showing {{ upcoming_events.start_index }}–{{ upcoming_events.end_index }} of {{ upcoming_events.paginator.count }}</span>
+                <form method="get" class="management-page-size">
+                    <input type="hidden" name="sort" value="{{ sort }}">
+                    <label>Rows
+                        <select name="page_size" onchange="this.form.submit()">
+                            <option value="10" {% if page_size == "10" %}selected{% endif %}>10</option>
+                            <option value="25" {% if page_size == "25" %}selected{% endif %}>25</option>
+                            <option value="50" {% if page_size == "50" %}selected{% endif %}>50</option>
+                            <option value="100" {% if page_size == "100" %}selected{% endif %}>100</option>
+                        </select>
+                    </label>
+                </form>
+                <nav class="management-pagination" aria-label="Upcoming events pagination">
+                    {% if upcoming_events.has_previous %}<a href="?sort={{ sort }}&amp;page_size={{ page_size }}&amp;page={{ upcoming_events.previous_page_number }}">←</a>{% endif %}
+                    <span>{{ upcoming_events.number }} / {{ upcoming_events.paginator.num_pages }}</span>
+                    {% if upcoming_events.has_next %}<a href="?sort={{ sort }}&amp;page_size={{ page_size }}&amp;page={{ upcoming_events.next_page_number }}">→</a>{% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -55,6 +55,7 @@ class Event(models.Model):
     end_time = models.TimeField(blank=True, null=True)
     location = models.CharField(max_length=200, blank=True)
     image_path = models.CharField(max_length=255, blank=True, default='images/community-learn.jpg')
+    poster = models.ImageField(upload_to='event-posters/', blank=True)
     is_published = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -89,3 +90,49 @@ class RSVP(models.Model):
 
     def __str__(self):
         return f'{self.full_name} - {self.event.title}'
+
+
+class Attendance(models.Model):
+    STATUS_ATTENDED = 'attended'
+    STATUS_ABSENT = 'absent'
+    STATUS_NOT_CHECKED_IN = 'not_checked_in'
+    STATUS_CHOICES = (
+        (STATUS_ATTENDED, 'Attended'),
+        (STATUS_ABSENT, 'Absent'),
+        (STATUS_NOT_CHECKED_IN, 'Not checked in'),
+    )
+
+    rsvp = models.OneToOneField(RSVP, on_delete=models.CASCADE, related_name='attendance')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='attendance_records')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_NOT_CHECKED_IN)
+    checked_in_at = models.DateTimeField(blank=True, null=True)
+    recorded_by = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='recorded_attendance',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('rsvp__full_name',)
+        verbose_name = 'Attendance'
+        verbose_name_plural = 'Attendance records'
+        constraints = (
+            models.UniqueConstraint(fields=('rsvp', 'event'), name='unique_rsvp_event_attendance'),
+        )
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.rsvp_id and self.event_id and self.rsvp.event_id != self.event_id:
+            raise ValidationError('The attendance event must match the RSVP event.')
+
+    def save(self, *args, **kwargs):
+        if self.rsvp_id:
+            self.event = self.rsvp.event
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.rsvp.full_name} - {self.get_status_display()}'

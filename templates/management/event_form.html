@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ mode }} event | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><a href="{% url 'management_portal:events' %}">Events</a><span>/</span><span>{{ mode }}</span>{% endblock %}
+{% block content_title %}<h1>{{ mode }} event</h1>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="management-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+    <label for="{{ field.id_for_label }}">
+        <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
+        {{ field }}
+        {{ field.errors }}
+    </label>
+    {% endfor %}
+    <div class="management-form-actions">
+        <button type="submit" class="portal-primary-button">Save event</button>
+        <a class="management-secondary-button" href="{% url 'management_portal:events' %}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

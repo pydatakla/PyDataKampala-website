@@ -1,7 +1,16 @@
+import csv
+
 from django.contrib.auth import get_user_model
+from django.contrib import messages
 from django.db.models import Q
-from django.shortcuts import render
-from .models import Event, Page, RSVP
+from django.core.mail import send_mail
+from django.core.paginator import Paginator
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from .forms import RSVPForm
+from .models import Attendance, Event, Page, RSVP
 
 
 PAGE_CONTENT = {
@@ -191,8 +200,176 @@ def content_page(request, page_slug):
     return render(request, 'content_page.html', {'page': PAGE_CONTENT[page_slug]})
 
 
+def events(request):
+    today = timezone.localdate()
+    upcoming_events = Event.objects.filter(
+        is_published=True,
+        start_date__gte=today,
+    ).order_by('start_date', 'start_time', 'title')
+
+    return render(request, 'calendar.html', {'events': upcoming_events})
+
+
+def event_detail(request, slug):
+    event = get_object_or_404(Event, slug=slug, is_published=True)
+    form = RSVPForm(request.POST or None)
+    ticket = request.session.pop('rsvp_ticket', None)
+
+    if request.method == 'POST' and form.is_valid():
+        rsvp = form.save(commit=False)
+        rsvp.event = event
+        rsvp.save()
+        ticket_code = f"PDK-{rsvp.pk:05d}"
+        email_sent = False
+        email_subject = f"Your PyData Kampala ticket: {event.title}"
+        time_line = f"Time: {event.start_time.strftime('%I:%M %p')}\n" if event.start_time else ""
+        location_line = f"Location: {event.location}\n" if event.location else ""
+        email_body = (
+            f"You’re on the list, {rsvp.full_name}!\n\n"
+            f"Event: {event.title}\n"
+            f"Date: {event.start_date.strftime('%A, %d %B %Y')}\n"
+            f"{time_line}"
+            f"{location_line}"
+            f"Ticket: {ticket_code}\n"
+            "Please present this ticket at the event.\n"
+        )
+        try:
+            email_sent = send_mail(
+                email_subject,
+                email_body,
+                None,
+                [rsvp.email],
+                fail_silently=False,
+            ) == 1
+        except Exception:
+            email_sent = False
+
+        request.session['rsvp_ticket'] = {
+            'code': ticket_code,
+            'name': rsvp.full_name,
+            'email': rsvp.email,
+            'event_title': event.title,
+            'date': event.start_date.strftime('%A, %d %B %Y'),
+            'time': event.start_time.strftime('%I:%M %p') if event.start_time else '',
+            'location': event.location,
+            'email_sent': email_sent,
+        }
+        return redirect(f"{reverse('event-detail', args=[event.slug])}?registered=1")
+
+    return render(request, 'event_rsvp.html', {'event': event, 'form': form, 'ticket': ticket})
+
+
 def r_community(request):
     return render(request, 'r_community.html')
+
+
+def attendance_admin(request):
+    event_id = request.GET.get('event')
+    rsvp_status = request.GET.get('rsvp_status')
+    attendance_status = request.GET.get('attendance_status')
+    query = request.GET.get('q', '').strip()
+
+    registrations = RSVP.objects.select_related('event', 'attendance').select_related('event')
+
+    if event_id:
+        registrations = registrations.filter(event_id=event_id)
+    if rsvp_status:
+        registrations = registrations.filter(status=rsvp_status)
+    if attendance_status:
+        if attendance_status == 'not_checked_in':
+            registrations = registrations.filter(
+                Q(attendance__status=attendance_status) | Q(attendance__isnull=True)
+            )
+        else:
+            registrations = registrations.filter(attendance__status=attendance_status)
+    if query:
+        registrations = registrations.filter(
+            Q(full_name__icontains=query)
+            | Q(email__icontains=query)
+            | Q(event__title__icontains=query)
+            | Q(organization__icontains=query)
+        )
+
+    registrations = registrations.order_by('event__start_date', 'full_name')
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        rsvp_ids = request.POST.getlist('rsvp_ids')
+
+        if action in ('attended', 'absent', 'check_in'):
+            status = Attendance.STATUS_ATTENDED if action in ('attended', 'check_in') else Attendance.STATUS_ABSENT
+            updated = 0
+            for rsvp in RSVP.objects.filter(pk__in=rsvp_ids).select_related('event'):
+                attendance, created = Attendance.objects.update_or_create(
+                    rsvp=rsvp,
+                    defaults={
+                        'event': rsvp.event,
+                        'status': status,
+                        'checked_in_at': timezone.now() if status == Attendance.STATUS_ATTENDED else None,
+                        'recorded_by': request.user,
+                    },
+                )
+                updated += 1
+            messages.success(request, f'{updated} attendance record{"s" if updated != 1 else ""} updated.')
+        elif action == 'export':
+            return export_attendance_csv(registrations)
+
+        redirect_url = request.path
+        params = request.GET.urlencode()
+        return redirect(f'{redirect_url}?{params}' if params else redirect_url)
+
+    if request.GET.get('export') == 'csv':
+        return export_attendance_csv(registrations)
+
+    selected_event = Event.objects.filter(pk=event_id).first() if event_id else None
+    if selected_event:
+        selected_registrations = RSVP.objects.filter(event=selected_event)
+    else:
+        selected_registrations = RSVP.objects.all()
+
+    total_registered = selected_registrations.count()
+    attended = Attendance.objects.filter(event__in=selected_registrations.values('event'), status=Attendance.STATUS_ATTENDED).count()
+    if selected_event:
+        attended = Attendance.objects.filter(event=selected_event, status=Attendance.STATUS_ATTENDED).count()
+    absent = Attendance.objects.filter(
+        event__in=selected_registrations.values('event'),
+        status=Attendance.STATUS_ABSENT,
+    ).count() if not selected_event else Attendance.objects.filter(event=selected_event, status=Attendance.STATUS_ABSENT).count()
+    attendance_rate = round((attended / total_registered * 100), 1) if total_registered else 0
+
+    page_number = request.GET.get('page', 1)
+    page = Paginator(registrations, 25).get_page(page_number)
+
+    return render(request, 'admin/attendance.html', {
+        'page': page,
+        'events': Event.objects.order_by('-start_date', 'title'),
+        'selected_event_id': event_id,
+        'selected_rsvp_status': rsvp_status,
+        'selected_attendance_status': attendance_status,
+        'query': query,
+        'total_registered': total_registered,
+        'total_attended': attended,
+        'total_absent': absent,
+        'attendance_rate': attendance_rate,
+    })
+
+
+def export_attendance_csv(registrations):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="pydata-kampala-attendance.csv"'
+    writer = csv.writer(response)
+    writer.writerow(('Full Name', 'Email', 'Event', 'RSVP Status', 'Attendance Status', 'Checked-in At'))
+    for rsvp in registrations.select_related('event').prefetch_related('attendance'):
+        attendance = getattr(rsvp, 'attendance', None)
+        writer.writerow((
+            rsvp.full_name,
+            rsvp.email,
+            rsvp.event.title,
+            rsvp.get_status_display(),
+            attendance.get_status_display() if attendance else 'Not checked in',
+            attendance.checked_in_at.isoformat() if attendance and attendance.checked_in_at else '',
+        ))
+    return response
 
 
 def admin_search(request):

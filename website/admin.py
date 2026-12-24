@@ -1,7 +1,8 @@
 from django.contrib import admin
 import csv
 from django.http import HttpResponse
-from .models import Event, Page, PageSection, RSVP
+from django.contrib.auth.models import User
+from .models import Attendance, Event, Page, PageSection, RSVP
 
 
 class PageSectionInline(admin.TabularInline):
@@ -33,12 +34,16 @@ class EventAdmin(admin.ModelAdmin):
     search_fields = ('title', 'location')
     prepopulated_fields = {'slug': ('title',)}
     date_hierarchy = 'start_date'
+    fields = (
+        'title', 'slug', 'category', 'summary', 'description',
+        'start_date', 'start_time', 'end_date', 'end_time',
+        'location', 'poster', 'is_published',
+    )
 
 
 @admin.register(RSVP)
 class RSVPAdmin(admin.ModelAdmin):
     list_display = ('full_name', 'email', 'event', 'status', 'created_at')
-    list_filter = ('status', 'event')
     search_fields = ('full_name', 'email', 'organization')
     list_select_related = ('event',)
     list_per_page = 25
@@ -64,9 +69,20 @@ class RSVPAdmin(admin.ModelAdmin):
     export_rsvps_csv.short_description = 'Export selected RSVPs to CSV'
 
     def changelist_view(self, request, extra_context=None):
+        page_size = request.GET.get('page_size')
+        if page_size in ('10', '25', '50', '100'):
+            self.list_per_page = int(page_size)
         if request.GET.get('export') == 'csv':
             queryset = self.get_queryset(request)
             response = self.export_rsvps_csv(request, queryset)
             if response:
                 return response
         return super().changelist_view(request, extra_context=extra_context)
+
+
+@admin.register(Attendance)
+class AttendanceAdmin(admin.ModelAdmin):
+    list_display = ('rsvp', 'event', 'status', 'checked_in_at', 'recorded_by', 'updated_at')
+    list_filter = ('status', 'event')
+    search_fields = ('rsvp__full_name', 'rsvp__email', 'event__title')
+    list_select_related = ('rsvp', 'event', 'recorded_by')

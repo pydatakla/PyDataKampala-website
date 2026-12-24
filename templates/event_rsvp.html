@@ -1,38 +1,135 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}{{ event.title }} | PyData Kampala{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=2">
+{% endblock %}
+
 {% block content %}
 {% include 'partials/site_header.html' %}
-<main class="community-layout">
-    <section class="community-hero event-detail-hero">
-        <p class="eyebrow">Community event</p>
-        <h1>{{ event.title }}</h1>
-        <p>{{ event.start_date|date:"l, j M Y" }}{% if event.start_time %} · {{ event.start_time|time:"P" }}{% endif %}{% if event.location %} · {{ event.location }}{% endif %}</p>
-    </section>
-    <section class="community-section event-detail-layout">
-        <div class="event-description">
-            <p>{{ event.description|default:event.summary|linebreaksbr }}</p>
+<main class="event-detail-page">
+    <section class="event-detail-hero">
+        <div class="event-detail-hero-inner">
+            <a class="event-back-link" href="{% url 'events' %}"><span aria-hidden="true">←</span> All upcoming events</a>
+            <p class="events-kicker">{{ event.category|default:"Community event" }}</p>
+            <h1>{{ event.title }}</h1>
+            <div class="event-detail-meta">
+                <span>{{ event.start_date|date:"l, j M Y" }}</span>
+                {% if event.start_time %}<span>{{ event.start_time|time:"P" }}</span>{% endif %}
+                {% if event.location %}<span>{{ event.location }}</span>{% endif %}
+            </div>
         </div>
-        <form method="post" class="rsvp-form">
-            {% csrf_token %}
+        <div class="event-detail-hero-mark" aria-hidden="true">Py</div>
+    </section>
+    <section class="event-detail-content">
+        <div class="event-detail-main">
+            <aside class="event-detail-date">
+                <span>{{ event.start_date|date:"M"|upper }}</span>
+                <strong>{{ event.start_date|date:"d" }}</strong>
+                <small>{{ event.start_date|date:"Y" }}</small>
+            </aside>
+            <div class="event-detail-copy">
+                <figure class="event-poster">
+                    {% if event.poster %}
+                    <img src="{{ event.poster.url }}" alt="{{ event.title }} event poster">
+                    {% else %}
+                    <img src="{% static event.image_path %}" alt="{{ event.title }} event poster">
+                    {% endif %}
+                </figure>
+                <p class="events-kicker">About this event</p>
+                <h2>{{ event.summary }}</h2>
+                {% if event.description %}
+                <div class="event-description">{{ event.description|linebreaks }}</div>
+                {% endif %}
+            </div>
+        </div>
+        <aside class="event-rsvp-panel">
+            <p class="events-kicker">Join us</p>
             <h2>Reserve your place</h2>
-            {{ form.non_field_errors }}
-            <label for="{{ form.full_name.id_for_label }}">Name</label>
-            {{ form.full_name }}
-            {{ form.full_name.errors }}
-            <label for="{{ form.email.id_for_label }}">Email</label>
-            {{ form.email }}
-            {{ form.email.errors }}
-            <label for="{{ form.organization.id_for_label }}">Organization</label>
-            {{ form.organization }}
-            {{ form.organization.errors }}
-            <label for="{{ form.message.id_for_label }}">Message</label>
-            {{ form.message }}
-            {{ form.message.errors }}
-            <button type="submit" class="button button-primary">Submit RSVP</button>
-        </form>
+            <form method="post" class="rsvp-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                <label for="{{ form.full_name.id_for_label }}">Name</label>
+                {{ form.full_name }}
+                {{ form.full_name.errors }}
+                <label for="{{ form.email.id_for_label }}">Email</label>
+                {{ form.email }}
+                {{ form.email.errors }}
+                <label for="{{ form.organization.id_for_label }}">Organization</label>
+                {{ form.organization }}
+                {{ form.organization.errors }}
+                <label for="{{ form.message.id_for_label }}">Message <span>(optional)</span></label>
+                {{ form.message }}
+                {{ form.message.errors }}
+                <button type="submit" class="button button-primary">Submit RSVP <span aria-hidden="true">↗</span></button>
+            </form>
+        </aside>
     </section>
 </main>
+{% if ticket %}
+<div class="ticket-modal-backdrop" id="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
+    <div class="ticket-modal" id="printable-ticket">
+        <button type="button" class="ticket-modal-close" id="ticket-modal-close" aria-label="Close ticket">×</button>
+        <p class="events-kicker">RSVP confirmed</p>
+        <h2 id="ticket-modal-title">You’re on the list!</h2>
+        <p class="ticket-confirmation">Your RSVP has been submitted.</p>
+        {% if ticket.email_sent %}
+        <p class="ticket-email-status">Ticket emailed to <strong>{{ ticket.email }}</strong></p>
+        {% else %}
+        <p class="ticket-email-status">Print this ticket for your records.</p>
+        {% endif %}
+        <div class="ticket-pass">
+            <div class="ticket-pass-main">
+                <span>PyData Kampala</span>
+                <h3>{{ ticket.event_title }}</h3>
+                <p>{{ ticket.date }}{% if ticket.time %} · {{ ticket.time }}{% endif %}</p>
+                {% if ticket.location %}<p>{{ ticket.location }}</p>{% endif %}
+            </div>
+            <div class="ticket-pass-side">
+                <span>Admit</span>
+                <strong>1</strong>
+                <small>{{ ticket.code }}</small>
+            </div>
+        </div>
+        <dl class="ticket-details">
+            <div><dt>Attendee</dt><dd>{{ ticket.name }}</dd></div>
+            <div><dt>Email</dt><dd>{{ ticket.email }}</dd></div>
+            <div><dt>Ticket ID</dt><dd>{{ ticket.code }}</dd></div>
+        </dl>
+        <div class="ticket-modal-actions">
+            <button type="button" class="ticket-print-button" id="ticket-print">Print ticket <span aria-hidden="true">↗</span></button>
+            <a class="ticket-events-button" href="{% url 'events' %}">Back to events</a>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        const modal = document.getElementById('ticket-modal');
+        const closeButton = document.getElementById('ticket-modal-close');
+        const printButton = document.getElementById('ticket-print');
+        if (!modal) return;
+
+        const closeModal = function () {
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+        };
+
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        closeButton.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeModal();
+        });
+        printButton.addEventListener('click', function () {
+            window.print();
+        });
+    }());
+</script>
+{% endif %}
 {% include 'partials/site_footer.html' %}
 {% endblock %}

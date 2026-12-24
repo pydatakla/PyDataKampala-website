@@ -1,39 +1,58 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Events &amp; Hangouts | PyData Kampala{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=1">
+{% endblock %}
+
 {% block content %}
 {% include 'partials/site_header.html' %}
-<main class="community-layout">
-    <section class="community-hero">
-        <p class="eyebrow">PyData Kampala</p>
-        <h1>Events &amp; Hangouts</h1>
-        <p>Meet, learn, and build with the community.</p>
+<main class="events-page">
+    <section class="events-hero">
+        <div class="events-hero-inner">
+            <p class="events-kicker">PyData Kampala</p>
+            <h1>Events &amp; Hangouts</h1>
+            <p>Meet, learn, and build with the community.</p>
+        </div>
+        <div class="events-hero-mark" aria-hidden="true">+</div>
     </section>
-    <section class="community-section">
-        <div class="community-section-heading">
-            <p>Upcoming</p>
-            <h2>What’s happening next</h2>
+    <section class="events-list-section">
+        <div class="events-list-heading">
+            <div>
+                <p class="events-kicker">Upcoming</p>
+                <h2>What’s happening next</h2>
+            </div>
+            <span class="events-count">{{ events|length }} {% if events|length == 1 %}event{% else %}events{% endif %}</span>
         </div>
         {% if events %}
-        <div class="event-grid">
+        <div class="events-grid">
             {% for event in events %}
-            <article class="event-card">
-                <div class="event-date">
-                    <span>{{ event.start_date|date:"M" }}</span>
+            <article class="upcoming-event-card">
+                <div class="event-card-date" aria-label="{{ event.start_date|date:'l, j F Y' }}">
+                    <span>{{ event.start_date|date:"M"|upper }}</span>
                     <strong>{{ event.start_date|date:"d" }}</strong>
+                    <small>{{ event.start_date|date:"Y" }}</small>
                 </div>
-                <div>
+                <div class="event-card-body">
+                    <p class="event-category">{{ event.category|default:"Community event" }}</p>
                     <h3><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
-                    <p>{{ event.start_date|date:"l, j M Y" }}{% if event.start_time %} · {{ event.start_time|time:"P" }}{% endif %}</p>
-                    {% if event.location %}<p>{{ event.location }}</p>{% endif %}
-                    <p>{{ event.summary }}</p>
+                    <p class="event-meta">
+                        <span>{{ event.start_date|date:"l, j M Y" }}</span>
+                        {% if event.start_time %}<span>{{ event.start_time|time:"P" }}</span>{% endif %}
+                    </p>
+                    {% if event.location %}
+                    <p class="event-location">{{ event.location }}</p>
+                    {% endif %}
+                    <p class="event-summary">{{ event.summary }}</p>
+                    <a class="event-link" href="{{ event.get_absolute_url }}">View event <span aria-hidden="true">↗</span></a>
                 </div>
             </article>
             {% endfor %}
         </div>
         {% else %}
-        <div class="empty-state">
+        <div class="events-empty">
             <h3>No upcoming events yet</h3>
             <p>New meetups and workshops will appear here.</p>
         </div>
