@@ -1,16 +1,28 @@
 import csv
+import calendar
+import logging
+import uuid
+from datetime import date, datetime, timedelta, timezone as datetime_timezone
+from urllib.parse import quote_plus
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib import messages
+from django.core.mail import EmailMessage
 from django.db.models import Q
-from django.core.mail import send_mail
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from .forms import RSVPForm
-from .models import Attendance, Event, Page, RSVP
+from management_portal.roles import EVENTS_MANAGER_ROLE, user_has_any_portal_role
+from .forms import ProposalSubmissionForm, RSVPForm, TicketCheckoutForm, VolunteerSubmissionForm
+from .meetup import MeetupAPIError, get_upcoming_events as get_upcoming_meetup_events, is_configured as meetup_is_configured
+from .models import Attendance, Event, FormSubmission, Page, RSVP, WebsiteForm
+
+
+logger = logging.getLogger(__name__)
 
 
 PAGE_CONTENT = {
@@ -193,70 +205,531 @@ PAGE_CONTENT = {
 
 
 def home(request):
-    return render(request, 'home.html')
+    today = timezone.localdate()
+    active_events = Event.objects.filter(is_published=True).filter(
+        Q(end_date__gte=today) | Q(end_date__isnull=True, start_date__gte=today)
+    )
+    featured_event = active_events.filter(show_on_homepage=True).order_by(
+        'start_date', 'start_time', 'title'
+    ).first()
+    upcoming_events = active_events.exclude(pk=featured_event.pk).order_by(
+        'start_date', 'start_time', 'title'
+    )[:3] if featured_event else active_events.order_by(
+        'start_date', 'start_time', 'title'
+    )[:3]
+    return render(request, 'home.html', {
+        'featured_event': featured_event,
+        'upcoming_events': upcoming_events,
+    })
 
 
 def content_page(request, page_slug):
-    return render(request, 'content_page.html', {'page': PAGE_CONTENT[page_slug]})
+    built_page = Page.objects.filter(slug=page_slug, is_published=True).first()
+    context = {}
+    if built_page:
+        context.update({'page': built_page, 'built_page': True})
+    else:
+        context['page'] = PAGE_CONTENT[page_slug]
+
+    if page_slug == 'join':
+        context.update({
+            'join_page': True,
+            'meetup_group_url': f'https://www.meetup.com/{settings.MEETUP_GROUP_URLNAME}/',
+        })
+    if page_slug == 'meetups':
+        context.update({
+            'meetup_page': True,
+            'meetup_group_url': f'https://www.meetup.com/{settings.MEETUP_GROUP_URLNAME}/events/',
+            'meetup_events': [],
+            'meetup_feed_status': 'not_configured',
+        })
+        if meetup_is_configured():
+            try:
+                context['meetup_events'] = get_upcoming_meetup_events()
+                context['meetup_feed_status'] = 'loaded'
+            except MeetupAPIError:
+                logger.exception('Could not load upcoming events from Meetup.')
+                context['meetup_feed_status'] = 'unavailable'
+
+    return render(request, 'content_page.html', context)
+
+
+def website_page(request, slug):
+    page = get_object_or_404(Page, slug=slug, is_published=True)
+    return render(request, 'content_page.html', {'page': page, 'built_page': True})
 
 
 def events(request):
     today = timezone.localdate()
     upcoming_events = Event.objects.filter(
         is_published=True,
-        start_date__gte=today,
+    ).filter(
+        Q(end_date__gte=today) | Q(end_date__isnull=True, start_date__gte=today)
     ).order_by('start_date', 'start_time', 'title')
 
     return render(request, 'calendar.html', {'events': upcoming_events})
 
 
+def call_for_proposals(request):
+    today = timezone.localdate()
+    open_calls = Event.objects.filter(
+        is_published=True,
+        call_for_proposals=True,
+    ).filter(
+        Q(proposal_deadline__isnull=True) | Q(proposal_deadline__gte=today)
+    ).order_by('proposal_deadline', 'start_date', 'title')
+
+    try:
+        selected_year = int(request.GET.get('year', today.year))
+        selected_month = int(request.GET.get('month', today.month))
+        if not 1 <= selected_month <= 12:
+            raise ValueError
+    except (TypeError, ValueError):
+        selected_year, selected_month = today.year, today.month
+
+    first_day = date(selected_year, selected_month, 1)
+    _, days_in_month = calendar.monthrange(selected_year, selected_month)
+    month_deadlines = {
+        deadline.proposal_deadline.day: deadline
+        for deadline in open_calls
+        if deadline.proposal_deadline
+        and deadline.proposal_deadline.year == selected_year
+        and deadline.proposal_deadline.month == selected_month
+    }
+    calendar_cells = []
+    weekday_offset = first_day.weekday()
+    for _ in range(weekday_offset):
+        calendar_cells.append(None)
+    for day in range(1, days_in_month + 1):
+        calendar_cells.append({
+            'day': day,
+            'deadline': month_deadlines.get(day),
+        })
+    while len(calendar_cells) % 7:
+        calendar_cells.append(None)
+
+    if selected_month == 1:
+        previous_month, previous_year = 12, selected_year - 1
+    else:
+        previous_month, previous_year = selected_month - 1, selected_year
+    if selected_month == 12:
+        next_month, next_year = 1, selected_year + 1
+    else:
+        next_month, next_year = selected_month + 1, selected_year
+
+    month_name = first_day.strftime('%B %Y')
+    return render(request, 'call_for_proposals.html', {
+        'open_calls': open_calls,
+        'calendar_cells': calendar_cells,
+        'month_deadlines': month_deadlines,
+        'month_name': month_name,
+        'selected_year': selected_year,
+        'selected_month': selected_month,
+        'previous_month': previous_month,
+        'previous_year': previous_year,
+        'next_month': next_month,
+        'next_year': next_year,
+    })
+
+
+def submit_proposal(request):
+    today = timezone.localdate()
+    open_calls = Event.objects.filter(
+        is_published=True,
+        call_for_proposals=True,
+    ).filter(
+        Q(proposal_deadline__isnull=True) | Q(proposal_deadline__gte=today)
+    ).order_by('proposal_deadline', 'start_date', 'title')
+
+    event_id = request.GET.get('event')
+    initial = {'event': event_id} if event_id else None
+    form = ProposalSubmissionForm(request.POST or None, initial=initial)
+    form.fields['event'].queryset = open_calls
+    submitted = False
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        submitted = True
+        form = ProposalSubmissionForm(initial={'event': event_id} if event_id else None)
+        form.fields['event'].queryset = open_calls
+
+    return render(request, 'submit_proposal.html', {
+        'form': form,
+        'open_calls': open_calls,
+        'submitted': submitted,
+        'selected_event_id': event_id,
+    })
+
+
+def volunteer(request):
+    form = VolunteerSubmissionForm(request.POST or None)
+    submitted = False
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        submitted = True
+        form = VolunteerSubmissionForm()
+    return render(request, 'volunteer.html', {'form': form, 'submitted': submitted})
+
+
+def _event_is_active(event, today):
+    return event.end_date >= today if event.end_date else event.start_date >= today
+
+
+def _event_cart_rows(request, event):
+    carts = request.session.get('event_carts', {})
+    cart = carts.get(str(event.pk), {})
+    rows = []
+    active_packages = {
+        str(package.pk): package
+        for package in event.ticket_packages.filter(is_active=True)
+    }
+
+    for package_id, raw_quantity in cart.items():
+        try:
+            quantity = int(raw_quantity)
+        except (TypeError, ValueError):
+            continue
+        if not 1 <= quantity <= 10:
+            continue
+
+        if package_id == 'free':
+            if event.ticket_type != Event.TICKET_TYPE_FREE or active_packages:
+                continue
+            package = None
+            name, price, currency = 'Free admission', 0, 'UGX'
+            available = None
+        else:
+            package = active_packages.get(package_id)
+            if package is None:
+                continue
+            name, price, currency = package.name, package.price, package.currency
+            sold = package.rsvps.filter(status='registered').count()
+            available = (
+                max(package.quantity_available - sold, 0)
+                if package.quantity_available is not None else None
+            )
+        rows.append({
+            'key': package_id,
+            'package': package,
+            'name': name,
+            'price': price,
+            'currency': currency,
+            'quantity': quantity,
+            'line_total': price * quantity,
+            'available': available,
+        })
+
+    return rows
+
+
+def _calendar_text(value):
+    return (
+        str(value)
+        .replace('\\', '\\\\')
+        .replace(';', '\\;')
+        .replace(',', '\\,')
+        .replace('\r\n', '\\n')
+        .replace('\n', '\\n')
+        .replace('\r', '\\n')
+    )
+
+
+def _event_calendar_invite(event, request):
+    now_utc = timezone.now().astimezone(datetime_timezone.utc)
+    if event.start_time:
+        start = datetime.combine(event.start_date, event.start_time)
+        end_date = event.end_date or event.start_date
+        if event.end_time:
+            end = datetime.combine(end_date, event.end_time)
+        elif event.end_date:
+            end = datetime.combine(end_date, event.start_time)
+        else:
+            end = start + timedelta(hours=1)
+        if end <= start:
+            end = start + timedelta(hours=1)
+        local_timezone = timezone.get_default_timezone()
+        start_value = timezone.make_aware(start, local_timezone).astimezone(datetime_timezone.utc)
+        end_value = timezone.make_aware(end, local_timezone).astimezone(datetime_timezone.utc)
+        date_lines = [
+            f'DTSTART:{start_value.strftime("%Y%m%dT%H%M%SZ")}',
+            f'DTEND:{end_value.strftime("%Y%m%dT%H%M%SZ")}',
+        ]
+    else:
+        end_date = event.end_date or event.start_date
+        date_lines = [
+            f'DTSTART;VALUE=DATE:{event.start_date.strftime("%Y%m%d")}',
+            f'DTEND;VALUE=DATE:{(end_date + timedelta(days=1)).strftime("%Y%m%d")}',
+        ]
+
+    location = event.location
+    description_parts = [event.summary]
+    if event.description:
+        description_parts.append(event.description)
+    if event.online_meeting_url:
+        description_parts.append(f'Join online: {event.online_meeting_url}')
+        if event.event_type == Event.EVENT_TYPE_ONLINE:
+            location = event.online_meeting_url
+    map_link = event.map_url if event.event_type in (
+        Event.EVENT_TYPE_PHYSICAL,
+        Event.EVENT_TYPE_HYBRID,
+    ) else ''
+    if not map_link and event.location and event.event_type in (
+        Event.EVENT_TYPE_PHYSICAL,
+        Event.EVENT_TYPE_HYBRID,
+    ):
+        map_link = f'https://www.google.com/maps/search/?api=1&query={quote_plus(event.location)}'
+    if map_link:
+        description_parts.append(f'Map: {map_link}')
+    event_url = request.build_absolute_uri(event.get_absolute_url())
+    lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//PyData Kampala//Event Ticket//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'BEGIN:VEVENT',
+        f'UID:{uuid.uuid4()}@pydatakampala.org',
+        f'DTSTAMP:{now_utc.strftime("%Y%m%dT%H%M%SZ")}',
+        *date_lines,
+        f'SUMMARY:{_calendar_text(event.title)}',
+        f'DESCRIPTION:{_calendar_text(chr(10).join(description_parts))}',
+        f'LOCATION:{_calendar_text(location)}',
+        f'URL:{event_url}',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT15M',
+        'ACTION:DISPLAY',
+        f'DESCRIPTION:{_calendar_text("Reminder: " + event.title)}',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR',
+        '',
+    ]
+    return '\r\n'.join(lines)
+
+
+def add_ticket_to_cart(request, slug):
+    event = get_object_or_404(Event, slug=slug, is_published=True)
+    if request.method != 'POST' or not _event_is_active(event, timezone.localdate()):
+        return redirect(event.get_absolute_url())
+    package_id = request.POST.get('ticket_package', '')
+    try:
+        quantity = int(request.POST.get('quantity', '1'))
+    except ValueError:
+        quantity = 0
+    active_packages = event.ticket_packages.filter(is_active=True)
+    if package_id == 'free' and event.ticket_type == Event.TICKET_TYPE_FREE and not active_packages.exists():
+        package = None
+    else:
+        package = get_object_or_404(active_packages, pk=package_id)
+        if event.ticket_type == Event.TICKET_TYPE_FREE and package.price > 0:
+            messages.error(request, 'Paid ticket packages cannot be added to a free event.')
+            return redirect(event.get_absolute_url())
+    if quantity < 1 or quantity > 10:
+        messages.error(request, 'Choose between 1 and 10 tickets.')
+        return redirect(event.get_absolute_url())
+    carts = request.session.get('event_carts', {})
+    cart = carts.setdefault(str(event.pk), {})
+    key = str(package.pk) if package else 'free'
+    try:
+        existing_quantity = int(cart.get(key, 0))
+    except (TypeError, ValueError):
+        existing_quantity = 0
+    if existing_quantity + quantity > 10:
+        messages.error(request, 'You can add up to 10 tickets per package.')
+        return redirect(event.get_absolute_url())
+    if package and package.quantity_available is not None:
+        sold = package.rsvps.filter(status='registered').count()
+        if sold + existing_quantity + quantity > package.quantity_available:
+            remaining = max(package.quantity_available - sold - existing_quantity, 0)
+            messages.error(request, f'Only {remaining} tickets remain for {package.name}.')
+            return redirect(event.get_absolute_url())
+    cart[key] = existing_quantity + quantity
+    carts[str(event.pk)] = cart
+    request.session['event_carts'] = carts
+    request.session['open_ticket_cart'] = True
+    return redirect(event.get_absolute_url())
+
+
+def remove_ticket_from_cart(request, slug):
+    event = get_object_or_404(Event, slug=slug, is_published=True)
+    if request.method == 'POST':
+        carts = request.session.get('event_carts', {})
+        cart = carts.get(str(event.pk), {})
+        cart.pop(request.POST.get('package_key', ''), None)
+        carts[str(event.pk)] = cart
+        request.session['event_carts'] = carts
+        request.session['open_ticket_cart'] = True
+    return redirect(event.get_absolute_url())
+
+
+def ticket_checkout(request, slug):
+    event = get_object_or_404(Event, slug=slug, is_published=True)
+    if not _event_is_active(event, timezone.localdate()):
+        messages.error(request, 'Ticket checkout for this event has ended.')
+        return redirect('events')
+
+    cart_rows = _event_cart_rows(request, event)
+    totals_by_currency = {}
+    for row in cart_rows:
+        totals_by_currency[row['currency']] = (
+            totals_by_currency.get(row['currency'], 0) + row['line_total']
+        )
+    totals = [
+        {'currency': currency, 'amount': amount}
+        for currency, amount in sorted(totals_by_currency.items())
+    ]
+    is_paid = event.ticket_type == Event.TICKET_TYPE_PAID
+    form = TicketCheckoutForm(request.POST or None)
+
+    if request.method == 'POST' and is_paid:
+        messages.error(request, 'Paid checkout is unavailable until a payment provider is configured.')
+    elif request.method == 'POST' and form.is_valid():
+        if not cart_rows:
+            messages.error(request, 'Your cart is empty or no longer available.')
+        else:
+            created_rsvps = []
+            with transaction.atomic():
+                locked_packages = {}
+                for row in cart_rows:
+                    package = row['package']
+                    if package is not None:
+                        package = TicketPackage.objects.select_for_update().get(pk=package.pk)
+                        locked_packages[package.pk] = package
+                        sold = package.rsvps.filter(status='registered').count()
+                        if package.quantity_available is not None and sold + row['quantity'] > package.quantity_available:
+                            messages.error(request, f'Only {max(package.quantity_available - sold, 0)} tickets remain for {package.name}.')
+                            return render(request, 'ticket_checkout.html', {
+                                'event': event, 'form': form, 'cart_rows': cart_rows,
+                                'totals': totals, 'is_paid': is_paid,
+                            })
+                details = form.cleaned_data
+                for row in cart_rows:
+                    package = locked_packages.get(row['package'].pk) if row['package'] else None
+                    for _ in range(row['quantity']):
+                        created_rsvps.append(RSVP.objects.create(
+                            event=event,
+                            ticket_package=package,
+                            full_name=details['full_name'],
+                            email=details['email'],
+                            organization=details['organization'],
+                            message=details['message'],
+                        ))
+
+            ticket_rows = [{
+                'code': f'PDK-{rsvp.pk:05d}',
+                'name': rsvp.full_name,
+                'email': rsvp.email,
+                'package': rsvp.ticket_package.name if rsvp.ticket_package else 'Free admission',
+                'price': (
+                    f'{rsvp.ticket_package.currency} {rsvp.ticket_package.price}'
+                    if rsvp.ticket_package else 'Free'
+                ),
+            } for rsvp in created_rsvps]
+            time_line = f"Time: {event.start_time.strftime('%I:%M %p')}\n" if event.start_time else ''
+            location_line = (
+                f'Location: {event.location}\n'
+                if event.location and event.event_type in (
+                    Event.EVENT_TYPE_PHYSICAL,
+                    Event.EVENT_TYPE_HYBRID,
+                ) else ''
+            )
+            event_type_line = f'Event format: {event.get_event_type_display()}\n'
+            map_link = event.map_url if event.event_type in (
+                Event.EVENT_TYPE_PHYSICAL,
+                Event.EVENT_TYPE_HYBRID,
+            ) else ''
+            if not map_link and event.location and event.event_type in (
+                Event.EVENT_TYPE_PHYSICAL,
+                Event.EVENT_TYPE_HYBRID,
+            ):
+                map_link = f'https://www.google.com/maps/search/?api=1&query={quote_plus(event.location)}'
+            map_line = f'Map: {map_link}\n' if map_link else ''
+            online_line = (
+                f'Join online: {event.online_meeting_url}\n'
+                if event.online_meeting_url else ''
+            )
+            ticket_lines = '\n'.join(
+                f"{ticket['package']} — {ticket['code']}" for ticket in ticket_rows
+            )
+            try:
+                ticket_email = EmailMessage(
+                    f'Your PyData Kampala tickets: {event.title}',
+                    (
+                        f"Hello {details['full_name']},\n\n"
+                        f"Your free tickets for {event.title} are confirmed.\n"
+                        f"Date: {event.start_date.strftime('%A, %d %B %Y')}\n"
+                        f'{time_line}{event_type_line}{location_line}{map_line}{online_line}\n'
+                        f'{ticket_lines}\n'
+                        'Please present your ticket code at the event. An event reminder is attached to add to your calendar.\n'
+                    ),
+                    None,
+                    [details['email']],
+                )
+                ticket_email.attach(
+                    'pydata-kampala-event.ics',
+                    _event_calendar_invite(event, request),
+                    'text/calendar; method=PUBLISH; charset=UTF-8',
+                )
+                email_sent = ticket_email.send(fail_silently=False) == 1
+            except Exception:
+                logger.exception('Could not email free event tickets for event %s.', event.pk)
+                email_sent = False
+
+            request.session['rsvp_tickets'] = {
+                'event_title': event.title,
+                'date': event.start_date.strftime('%A, %d %B %Y'),
+                'time': event.start_time.strftime('%I:%M %p') if event.start_time else '',
+                'location': event.location,
+                'tickets': ticket_rows,
+                'email_sent': email_sent,
+            }
+            carts = request.session.get('event_carts', {})
+            carts.pop(str(event.pk), None)
+            request.session['event_carts'] = carts
+            return redirect(event.get_absolute_url())
+
+    return render(request, 'ticket_checkout.html', {
+        'event': event,
+        'form': form,
+        'cart_rows': cart_rows,
+        'totals': totals,
+        'is_paid': is_paid,
+    })
+
+
 def event_detail(request, slug):
     event = get_object_or_404(Event, slug=slug, is_published=True)
-    form = RSVPForm(request.POST or None)
-    ticket = request.session.pop('rsvp_ticket', None)
-
-    if request.method == 'POST' and form.is_valid():
-        rsvp = form.save(commit=False)
-        rsvp.event = event
-        rsvp.save()
-        ticket_code = f"PDK-{rsvp.pk:05d}"
-        email_sent = False
-        email_subject = f"Your PyData Kampala ticket: {event.title}"
-        time_line = f"Time: {event.start_time.strftime('%I:%M %p')}\n" if event.start_time else ""
-        location_line = f"Location: {event.location}\n" if event.location else ""
-        email_body = (
-            f"You’re on the list, {rsvp.full_name}!\n\n"
-            f"Event: {event.title}\n"
-            f"Date: {event.start_date.strftime('%A, %d %B %Y')}\n"
-            f"{time_line}"
-            f"{location_line}"
-            f"Ticket: {ticket_code}\n"
-            "Please present this ticket at the event.\n"
+    if not _event_is_active(event, timezone.localdate()):
+        return redirect('events')
+    packages = []
+    for package in event.ticket_packages.filter(is_active=True):
+        sold = package.rsvps.filter(status='registered').count()
+        available = (
+            max(package.quantity_available - sold, 0)
+            if package.quantity_available is not None else None
         )
-        try:
-            email_sent = send_mail(
-                email_subject,
-                email_body,
-                None,
-                [rsvp.email],
-                fail_silently=False,
-            ) == 1
-        except Exception:
-            email_sent = False
-
-        request.session['rsvp_ticket'] = {
-            'code': ticket_code,
-            'name': rsvp.full_name,
-            'email': rsvp.email,
-            'event_title': event.title,
-            'date': event.start_date.strftime('%A, %d %B %Y'),
-            'time': event.start_time.strftime('%I:%M %p') if event.start_time else '',
-            'location': event.location,
-            'email_sent': email_sent,
-        }
-        return redirect(f"{reverse('event-detail', args=[event.slug])}?registered=1")
-
-    return render(request, 'event_rsvp.html', {'event': event, 'form': form, 'ticket': ticket})
+        packages.append({'package': package, 'available': available})
+    cart_rows = _event_cart_rows(request, event)
+    cart_quantity = sum(row['quantity'] for row in cart_rows)
+    tickets = request.session.pop('rsvp_tickets', None)
+    show_cart_modal = request.session.pop('open_ticket_cart', False)
+    map_link = event.map_url if event.event_type in (
+        Event.EVENT_TYPE_PHYSICAL,
+        Event.EVENT_TYPE_HYBRID,
+    ) else ''
+    if not map_link and event.location and event.event_type in (
+        Event.EVENT_TYPE_PHYSICAL,
+        Event.EVENT_TYPE_HYBRID,
+    ):
+        map_link = f'https://www.google.com/maps/search/?api=1&query={quote_plus(event.location)}'
+    return render(request, 'event_rsvp.html', {
+        'event': event,
+        'map_link': map_link,
+        'packages': packages,
+        'cart_rows': cart_rows,
+        'cart_quantity': cart_quantity,
+        'show_cart_modal': show_cart_modal,
+        'tickets': tickets,
+    })
 
 
 def r_community(request):
@@ -372,27 +845,60 @@ def export_attendance_csv(registrations):
     return response
 
 
+def website_form(request, slug):
+    form_definition = get_object_or_404(WebsiteForm, slug=slug, is_published=True)
+    submitted = False
+
+    if request.method == 'POST':
+        data = {}
+        valid = True
+        for field in form_definition.fields.all():
+            value = request.POST.get(field.label, '')
+            if field.required and not value:
+                valid = False
+                break
+            data[field.label] = value
+            if field.field_type == 'select' and value and value not in field.choices.splitlines():
+                valid = False
+                break
+        if valid:
+            FormSubmission.objects.create(form=form_definition, data=data)
+            submitted = True
+        else:
+            messages.error(request, 'Please complete all required fields.')
+
+    return render(request, 'website_form.html', {
+        'website_form': form_definition,
+        'submitted': submitted,
+    })
+
+
 def admin_search(request):
     query = request.GET.get('q', '').strip()
+    can_manage_events = user_has_any_portal_role(request.user, EVENTS_MANAGER_ROLE)
+    is_site_admin = request.user.is_superuser
     events = Event.objects.none()
     pages = Page.objects.none()
     rsvps = RSVP.objects.none()
     users = get_user_model().objects.none()
 
     if query:
-        events = Event.objects.filter(
+        event_queryset = Event.objects.all() if can_manage_events else Event.objects.filter(is_published=True)
+        events = event_queryset.filter(
             Q(title__icontains=query) | Q(location__icontains=query) | Q(summary__icontains=query)
         ).order_by('-start_date')[:20]
-        pages = Page.objects.filter(
-            Q(title__icontains=query) | Q(slug__icontains=query) | Q(heading__icontains=query)
-        ).order_by('title')[:20]
-        rsvps = RSVP.objects.filter(
-            Q(full_name__icontains=query) | Q(email__icontains=query) | Q(organization__icontains=query)
-        ).select_related('event').order_by('-created_at')[:20]
-        users = get_user_model().objects.filter(
-            Q(username__icontains=query) | Q(first_name__icontains=query) |
-            Q(last_name__icontains=query) | Q(email__icontains=query)
-        ).order_by('username')[:20]
+        if is_site_admin:
+            pages = Page.objects.filter(
+                Q(title__icontains=query) | Q(slug__icontains=query) | Q(heading__icontains=query)
+            ).order_by('title')[:20]
+            users = get_user_model().objects.filter(
+                Q(username__icontains=query) | Q(first_name__icontains=query) |
+                Q(last_name__icontains=query) | Q(email__icontains=query)
+            ).order_by('username')[:20]
+        if can_manage_events:
+            rsvps = RSVP.objects.filter(
+                Q(full_name__icontains=query) | Q(email__icontains=query) | Q(organization__icontains=query)
+            ).select_related('event').order_by('-created_at')[:20]
 
     return render(request, 'admin/search.html', {
         'query': query,
@@ -400,4 +906,6 @@ def admin_search(request):
         'pages': pages,
         'rsvps': rsvps,
         'users': users,
+        'can_manage_events': can_manage_events,
+        'is_site_admin': is_site_admin,
     })

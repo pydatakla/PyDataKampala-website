@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'admin/css/base.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/nav_sidebar.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/responsive.css' %}">
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=18">
     {% block extrastyle %}{% endblock %}
     {% block extrahead %}{% endblock %}
 </head>
@@ -29,6 +29,7 @@
     </div>
 
     <nav class="portal-navigation">
+        {% if is_events_manager or is_community_volunteer %}
         <p class="portal-nav-label">Workspace</p>
         <a class="portal-nav-link{% if request.path == '/admin/' %} active{% endif %}" href="{% url 'admin:index' %}">
             <span class="portal-nav-icon" aria-hidden="true">⌂</span><span>Dashboard</span>
@@ -36,14 +37,30 @@
 
         <p class="portal-nav-label">Community</p>
         <a class="portal-nav-link{% if '/manage/' in request.path %} active{% endif %}" href="{% url 'management_portal:dashboard' %}">
-            <span class="portal-nav-icon" aria-hidden="true">▣</span><span>Events Management</span>
+            <span class="portal-nav-icon" aria-hidden="true">▣</span><span>{% if is_community_volunteer and not is_events_manager %}Events{% else %}Events Management{% endif %}</span>
         </a>
+        {% if is_events_manager %}
         <a class="portal-nav-link{% if request.path == '/admin/attendance/' %} active{% endif %}" href="{% url 'admin-attendance' %}">
             <span class="portal-nav-icon" aria-hidden="true">◎</span><span>Attendance</span>
         </a>
+        <a class="portal-nav-link{% if '/manage/proposals/' in request.path %} active{% endif %}" href="{% url 'management_portal:proposal-reviews' %}">
+            <span class="portal-nav-icon" aria-hidden="true">✓</span><span>Proposal Reviews</span>
+        </a>
+        {% endif %}
+        {% if is_community_volunteer %}
+        <a class="portal-nav-link{% if '/manage/volunteers/' in request.path %} active{% endif %}" href="{% url 'management_portal:volunteers' %}">
+            <span class="portal-nav-icon" aria-hidden="true">♥</span><span>Volunteers</span>
+        </a>
+        {% endif %}
+        {% if user.is_superuser %}
         <a class="portal-nav-link{% if '/website/page/' in request.path %} active{% endif %}" href="{% url 'admin:website_page_changelist' %}">
             <span class="portal-nav-icon" aria-hidden="true">▤</span><span>Website Content</span>
         </a>
+        <a class="portal-nav-link{% if '/manage/website-builder/' in request.path %} active{% endif %}" href="{% url 'management_portal:website-builder' %}">
+            <span class="portal-nav-icon" aria-hidden="true">＋</span><span>Website Builder</span>
+        </a>
+        {% endif %}
+        {% endif %}
 
         {% if user.is_superuser %}
         <p class="portal-nav-label">Administration</p>
@@ -53,6 +70,9 @@
         <a class="portal-nav-link{% if '/auth/group/' in request.path %} active{% endif %}" href="{% url 'admin:auth_group_changelist' %}">
             <span class="portal-nav-icon" aria-hidden="true">⛨</span><span>Permissions &amp; Roles</span>
         </a>
+        <a class="portal-nav-link{% if '/manage/settings/email/' in request.path %} active{% endif %}" href="{% url 'management_portal:email-settings' %}">
+            <span class="portal-nav-icon" aria-hidden="true">⚙</span><span>Settings</span>
+        </a>
         {% endif %}
     </nav>
 
@@ -60,7 +80,7 @@
         <span class="portal-profile-avatar">{{ user.get_username|first|upper }}</span>
         <div class="portal-profile-copy">
             <strong>{% firstof user.get_full_name user.get_username %}</strong>
-            <small>{% if user.is_superuser %}Administrator{% else %}Staff{% endif %}</small>
+            <small>{% if user.is_superuser %}Site Admin{% elif is_events_manager %}Events Manager{% elif is_community_volunteer %}Community Volunteer{% else %}Staff{% endif %}</small>
         </div>
         <form method="post" action="{% url 'admin:logout' %}">
             {% csrf_token %}
@@ -85,11 +105,13 @@
         </div>
 
         <div class="portal-topbar-actions">
+            {% if user.is_superuser or is_events_manager or is_community_volunteer %}
             <form class="portal-global-search" action="{% url 'admin-search' %}" method="get" role="search">
                 <label for="portal-search-input" class="sr-only">Search administration</label>
                 <span aria-hidden="true">⌕</span>
                 <input id="portal-search-input" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search" autocomplete="off">
             </form>
+            {% endif %}
             <a class="portal-view-site" href="/" title="View website" aria-label="View website">↗</a>
         </div>
     </header>

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Volunteer | PyData Kampala{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=5">
+{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="proposal-submit-page">
+    <section class="events-hero">
+        <div class="events-hero-inner">
+            <p class="events-kicker">Volunteer with PyData Kampala</p>
+            <h1>Participate as a Volunteer</h1>
+            <p>Share your skills and help grow a welcoming data community in Kampala.</p>
+        </div>
+        <div class="events-hero-mark" aria-hidden="true">+</div>
+    </section>
+
+    <section class="proposal-submit-layout">
+        <div class="proposal-form-panel">
+            <p class="events-kicker">Volunteer form</p>
+            <h2>Tell us how you would like to help</h2>
+            {% if submitted %}
+            <div class="proposal-success" role="status">
+                <strong>Volunteer application submitted</strong>
+                <span>Thank you. The PyData Kampala team will be in touch.</span>
+            </div>
+            {% endif %}
+            <form method="post" class="proposal-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}{% if field.field.required %} *{% endif %}
+                    {{ field }}
+                    {{ field.errors }}
+                </label>
+                {% endfor %}
+                <div class="proposal-form-actions">
+                    <button type="submit" class="button button-primary">Submit volunteer form <span aria-hidden="true">↗</span></button>
+                    <a class="proposal-back-link" href="{% url 'join' %}">Back to ways to join</a>
+                </div>
+            </form>
+        </div>
+
+        <aside class="proposal-submit-guide">
+            <p class="events-kicker">Ways to contribute</p>
+            <h2>Volunteer with us</h2>
+            <ul>
+                <li>Event planning and logistics</li>
+                <li>Community welcome and moderation</li>
+                <li>Speaker and partner coordination</li>
+                <li>Outreach, design, research, and documentation</li>
+            </ul>
+        </aside>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

@@ -1,0 +1,206 @@
+.join-page .page-hero,
+.built-page.join-page .page-hero {
+    background:
+        radial-gradient(circle at 82% 18%, rgba(245, 158, 11, 0.2), transparent 25rem),
+        linear-gradient(120deg, #102634, #173f55);
+}
+
+.join-page .page-hero-inner {
+    padding-top: 86px;
+    padding-bottom: 90px;
+}
+
+.join-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.join-button {
+    display: inline-flex;
+    min-height: 46px;
+    padding: 0 18px;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 750;
+    transition: transform 160ms ease, background 160ms ease;
+}
+
+.join-button:hover {
+    transform: translateY(-2px);
+}
+
+.join-button-primary {
+    background: var(--orange);
+    color: var(--ink);
+}
+
+.join-button-primary:hover {
+    background: #ffbf3f;
+}
+
+.join-button-secondary {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+}
+
+.join-button-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.join-options-section {
+    padding: 78px 0 84px;
+    background: #fff;
+}
+
+.join-options-inner {
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+}
+
+.join-options-heading {
+    max-width: 720px;
+    margin-bottom: 34px;
+}
+
+.join-options-heading .eyebrow,
+.join-welcome .eyebrow {
+    margin: 0 0 10px;
+    color: var(--blue-dark);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.join-options-heading h2 {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 1.08;
+}
+
+.join-options-heading > p:last-child {
+    max-width: 640px;
+    margin: 16px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.join-options-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.join-option-card {
+    display: flex;
+    min-height: 240px;
+    padding: 26px;
+    flex-direction: column;
+    align-items: flex-start;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.join-option-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--blue);
+    box-shadow: 0 14px 34px rgba(16, 38, 52, 0.08);
+}
+
+.join-option-number {
+    color: var(--blue-dark);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+}
+
+.join-option-card h3 {
+    margin: 28px 0 9px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.join-option-card p {
+    max-width: 460px;
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.join-option-link {
+    margin-top: auto;
+    color: var(--blue-dark);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.join-option-link span {
+    color: var(--orange);
+}
+
+.join-welcome {
+    display: flex;
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+    padding: 34px 0 78px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.join-welcome h2 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+}
+
+.join-welcome > div > p:last-child {
+    max-width: 650px;
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.join-welcome .join-button {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 800px) {
+    .join-options-inner,
+    .join-welcome {
+        width: min(100% - 48px, 650px);
+    }
+
+    .join-welcome {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 560px) {
+    .join-options-inner,
+    .join-welcome {
+        width: calc(100% - 40px);
+    }
+
+    .join-options-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .join-option-card {
+        min-height: 210px;
+    }
+}

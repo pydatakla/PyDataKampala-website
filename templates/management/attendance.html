@@ -18,6 +18,35 @@
 {% endblock %}
 {% block content %}
 <section class="management-page">
+    <form class="attendance-filter-form management-toolbar" method="get">
+        <label for="attendance-event">Event
+            <select id="attendance-event" name="event">
+                <option value="">All events</option>
+                {% for event in events %}
+                <option value="{{ event.pk }}" {% if selected_event_id == event.pk|stringformat:"s" %}selected{% endif %}>{{ event.title }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label for="attendance-rsvp-status">RSVP status
+            <select id="attendance-rsvp-status" name="rsvp_status">
+                <option value="">All RSVP statuses</option>
+                <option value="registered" {% if selected_rsvp_status == "registered" %}selected{% endif %}>Registered</option>
+                <option value="attended" {% if selected_rsvp_status == "attended" %}selected{% endif %}>Attended</option>
+                <option value="cancelled" {% if selected_rsvp_status == "cancelled" %}selected{% endif %}>Cancelled</option>
+            </select>
+        </label>
+        <label for="attendance-status">Attendance
+            <select id="attendance-status" name="attendance_status">
+                <option value="">All attendance statuses</option>
+                <option value="attended" {% if selected_attendance_status == "attended" %}selected{% endif %}>Attended</option>
+                <option value="absent" {% if selected_attendance_status == "absent" %}selected{% endif %}>Absent</option>
+                <option value="not_checked_in" {% if selected_attendance_status == "not_checked_in" %}selected{% endif %}>Not checked in</option>
+            </select>
+        </label>
+        <input type="hidden" name="q" value="{{ query }}">
+        <button type="submit">Apply filters</button>
+        <a href="{% url 'management_portal:attendance' %}">Clear</a>
+    </form>
     <div class="attendance-table-panel">
         <form method="post" class="attendance-toolbar" id="management-attendance-bulk">
             {% csrf_token %}

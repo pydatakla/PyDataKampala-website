@@ -1,7 +1,10 @@
 from pathlib import Path
 import os
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -35,6 +38,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'management_portal.middleware.ForcePortalPasswordChangeMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -53,6 +57,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'website.context_processors.site_navigation',
+                'management_portal.context_processors.portal_roles',
             ],
         },
     },
@@ -118,11 +123,17 @@ STATICFILES_DIRS = [
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-EMAIL_BACKEND = os.environ.get(
-    'EMAIL_BACKEND',
-    'django.core.mail.backends.console.EmailBackend',
-)
+EMAIL_BACKEND = 'website.email_backend.GmailAPIEmailBackend'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'PyData Kampala <noreply@pydatakampala.org>')
+GMAIL_OAUTH_CLIENT_ID = os.environ.get('GMAIL_OAUTH_CLIENT_ID', '')
+GMAIL_OAUTH_CLIENT_SECRET = os.environ.get('GMAIL_OAUTH_CLIENT_SECRET', '')
+GMAIL_TOKEN_ENCRYPTION_KEY = os.environ.get('GMAIL_TOKEN_ENCRYPTION_KEY', '')
+
+MEETUP_API_TOKEN = os.environ.get('MEETUP_API_TOKEN', '')
+MEETUP_GROUP_URLNAME = os.environ.get('MEETUP_GROUP_URLNAME', 'pydata-kampala')
+MEETUP_API_URL = 'https://api.meetup.com/gql-ext'
+MEETUP_OAUTH_CLIENT_ID = os.environ.get('MEETUP_OAUTH_CLIENT_ID', '')
+MEETUP_OAUTH_CLIENT_SECRET = os.environ.get('MEETUP_OAUTH_CLIENT_SECRET', '')
 
 
 # Default primary key field type

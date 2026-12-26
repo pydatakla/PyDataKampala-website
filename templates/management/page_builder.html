@@ -1,0 +1,215 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if page %}Edit page{% else %}Add page{% endif %} | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:website-builder' %}">Website Builder</a><span>/</span><span>{% if page %}Edit page{% else %}Add page{% endif %}</span>{% endblock %}
+{% block content_title %}<h1>{% if page %}Edit page{% else %}Add page{% endif %}</h1>{% endblock %}
+{% block content %}
+<form method="post" class="portal-form-page">
+{% csrf_token %}
+<div class="portal-form-layout">
+    <div class="portal-form-fields">
+        <fieldset class="portal-fieldset"><legend>Component palette</legend>
+            <div class="builder-component-palette" id="page-component-palette">
+                <button type="button" draggable="true" data-component="hero">Hero</button>
+                <button type="button" draggable="true" data-component="heading">Heading</button>
+                <button type="button" draggable="true" data-component="text">Text</button>
+                <button type="button" draggable="true" data-component="cards">Cards</button>
+                <button type="button" draggable="true" data-component="callout">Callout</button>
+                <button type="button" draggable="true" data-component="form">Form link</button>
+            </div>
+            <div class="builder-drop-canvas" id="page-builder-canvas" aria-label="Page component canvas">
+                <p class="builder-canvas-empty">Drag components here</p>
+            </div>
+            <input type="hidden" name="builder_layout" id="builder-layout" value="">
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Theme colors</legend>
+            <div class="builder-color-controls">
+                <label>Primary <input type="color" name="theme_primary" value="{{ page.theme_primary|default:'#1677b9' }}"></label>
+                <label>Accent <input type="color" name="theme_accent" value="{{ page.theme_accent|default:'#f59e0b' }}"></label>
+                <label>Background <input type="color" name="theme_background" value="{{ page.theme_background|default:'#ffffff' }}"></label>
+            </div>
+            <div class="builder-swatch-presets" aria-label="Color palettes">
+                <button type="button" data-primary="#1677b9" data-accent="#f59e0b" data-background="#ffffff">Ocean</button>
+                <button type="button" data-primary="#6d28d9" data-accent="#ec4899" data-background="#faf5ff">Violet</button>
+                <button type="button" data-primary="#166534" data-accent="#84cc16" data-background="#f7fee7">Forest</button>
+                <button type="button" data-primary="#111827" data-accent="#38bdf8" data-background="#f8fafc">Midnight</button>
+            </div>
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Page details</legend>
+            <label>Title <input name="title" value="{{ page.title|default:'' }}" required></label>
+            <label>URL slug <input id="page-slug" name="slug" value="{{ page.slug|default:'' }}" placeholder="Generated from page title"></label>
+            <p class="builder-slug-preview">Page URL: <code>/pages/<span id="page-slug-preview">{{ page.slug|default:'your-page-slug' }}</span>/</code></p>
+            <label>Eyebrow <input name="eyebrow" value="{{ page.eyebrow|default:'' }}"></label>
+            <label>Heading <input name="heading" value="{{ page.heading|default:'' }}" required></label>
+            <label>Introduction <textarea name="intro" rows="4" required>{{ page.intro|default:'' }}</textarea></label>
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Sections</legend>
+            <div id="page-sections">
+                {% if page %}
+                    {% for section in page.sections.all %}
+                    <div class="builder-repeat-row">
+                        <input name="section_title" value="{{ section.title }}" placeholder="Section title">
+                        <textarea name="section_description" rows="3" placeholder="Section description">{{ section.description }}</textarea>
+                        <button type="button" class="builder-remove">Remove</button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="builder-repeat-row">
+                        <input name="section_title" placeholder="Section title">
+                        <textarea name="section_description" rows="3" placeholder="Section description"></textarea>
+                        <button type="button" class="builder-remove">Remove</button>
+                    </div>
+                {% endif %}
+            </div>
+            <button type="button" id="add-section" class="portal-user-add-button">＋ Add section</button>
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Callout & navigation</legend>
+            <label>Section label <input name="section_label" value="{{ page.section_label|default:'' }}"></label>
+            <label>Section heading <input name="section_heading" value="{{ page.section_heading|default:'' }}"></label>
+            <label>Callout heading <input name="callout_heading" value="{{ page.callout_heading|default:'' }}"></label>
+            <label>Action label <input name="action_label" value="{{ page.action_label|default:'' }}"></label>
+            <label>Action route
+                <select name="action_route">
+                    {% for route_name, route_label in action_route_choices %}
+                    <option value="{{ route_name }}" {% if page.action_route == route_name or not page and route_name == 'join' %}selected{% endif %}>{{ route_label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Navigation label <input name="navigation_label" value="{{ page.navigation_label|default:'' }}"></label>
+            <label>Navigation order <input type="number" name="navigation_order" value="{{ page.navigation_order|default:'100' }}"></label>
+            <label><input type="checkbox" name="show_in_navigation" {% if page.show_in_navigation %}checked{% endif %}> Show in navigation</label>
+            <label><input type="checkbox" name="navigation_cta" {% if page.navigation_cta %}checked{% endif %}> Navigation call-to-action</label>
+            <label><input type="checkbox" name="is_published" {% if not page or page.is_published %}checked{% endif %}> Published</label>
+        </fieldset>
+    </div>
+    <aside class="portal-form-sidebar">
+        <h2>Page preview</h2>
+        <p id="builder-preview-heading">{{ page.heading|default:"Your page heading" }}</p>
+        <small id="builder-preview-intro">{{ page.intro|default:"Your introduction will appear here." }}</small>
+    </aside>
+</div>
+<div class="portal-submit-row">
+    <a href="{% url 'management_portal:website-builder' %}" class="portal-clear-button">Cancel</a>
+    {% if page %}<a href="{% url 'management_portal:page-builder-preview' page.pk %}" class="portal-secondary-button" target="_blank" rel="noopener noreferrer">Preview page</a>{% endif %}
+    <button type="submit" class="portal-primary-button">Save page</button>
+</div>
+</form>
+<script>
+const initialPageLayout = {{ builder_layout_json|safe }};
+const pageCanvas = document.getElementById('page-builder-canvas');
+const layoutInput = document.getElementById('builder-layout');
+let pageLayout = Array.isArray(initialPageLayout) ? initialPageLayout : [];
+
+function renderPageCanvas() {
+    pageCanvas.innerHTML = '';
+    if (!pageLayout.length) {
+        pageCanvas.innerHTML = '<p class="builder-canvas-empty">Drag components here</p>';
+    }
+    pageLayout.forEach((component, index) => {
+        const item = document.createElement('div');
+        item.className = 'builder-canvas-component';
+        item.draggable = true;
+        item.dataset.index = index;
+        item.innerHTML = '<span class="builder-drag-handle">⋮⋮</span><strong>' + component.type + '</strong><button type="button" class="builder-component-remove" aria-label="Remove component">×</button>';
+        pageCanvas.appendChild(item);
+    });
+    layoutInput.value = JSON.stringify(pageLayout);
+}
+
+document.querySelectorAll('#page-component-palette [data-component]').forEach(function (button) {
+    button.addEventListener('dragstart', function (event) {
+        event.dataTransfer.setData('text/component', button.dataset.component);
+    });
+    button.addEventListener('click', function () {
+        pageLayout.push({type: button.dataset.component});
+        renderPageCanvas();
+    });
+});
+
+pageCanvas.addEventListener('dragover', function (event) { event.preventDefault(); pageCanvas.classList.add('is-dragover'); });
+pageCanvas.addEventListener('dragleave', function () { pageCanvas.classList.remove('is-dragover'); });
+pageCanvas.addEventListener('drop', function (event) {
+    event.preventDefault();
+    pageCanvas.classList.remove('is-dragover');
+    const componentType = event.dataTransfer.getData('text/component');
+    if (componentType) pageLayout.push({type: componentType});
+    renderPageCanvas();
+});
+pageCanvas.addEventListener('dragstart', function (event) {
+    const item = event.target.closest('.builder-canvas-component');
+    if (item) event.dataTransfer.setData('text/index', item.dataset.index);
+});
+pageCanvas.addEventListener('dragover', function (event) {
+    const item = event.target.closest('.builder-canvas-component');
+    if (item) event.preventDefault();
+});
+pageCanvas.addEventListener('drop', function (event) {
+    const item = event.target.closest('.builder-canvas-component');
+    const fromIndex = event.dataTransfer.getData('text/index');
+    if (item && fromIndex !== '') {
+        event.preventDefault();
+        const toIndex = Number(item.dataset.index);
+        const moved = pageLayout.splice(Number(fromIndex), 1)[0];
+        pageLayout.splice(toIndex, 0, moved);
+        renderPageCanvas();
+    }
+});
+pageCanvas.addEventListener('click', function (event) {
+    if (event.target.classList.contains('builder-component-remove')) {
+        pageLayout.splice(Number(event.target.closest('.builder-canvas-component').dataset.index), 1);
+        renderPageCanvas();
+    }
+});
+document.querySelectorAll('.builder-swatch-presets button').forEach(function (button) {
+    button.addEventListener('click', function () {
+        document.querySelector('[name="theme_primary"]').value = button.dataset.primary;
+        document.querySelector('[name="theme_accent"]').value = button.dataset.accent;
+        document.querySelector('[name="theme_background"]').value = button.dataset.background;
+        updatePreviewTheme();
+    });
+});
+function updatePreviewTheme() {
+    const preview = document.querySelector('.portal-form-sidebar');
+    preview.style.borderTop = '4px solid ' + document.querySelector('[name="theme_primary"]').value;
+    preview.style.background = document.querySelector('[name="theme_background"]').value;
+}
+document.querySelectorAll('.builder-color-controls input').forEach(function (input) { input.addEventListener('input', updatePreviewTheme); });
+renderPageCanvas();
+updatePreviewTheme();
+
+document.getElementById('add-section')?.addEventListener('click', function () {
+    const row = document.createElement('div');
+    row.className = 'builder-repeat-row';
+    row.innerHTML = '<input name="section_title" placeholder="Section title"><textarea name="section_description" rows="3" placeholder="Section description"></textarea><button type="button" class="builder-remove">Remove</button>';
+    document.getElementById('page-sections').appendChild(row);
+});
+document.getElementById('page-sections')?.addEventListener('click', function (event) {
+    if (event.target.classList.contains('builder-remove')) event.target.closest('.builder-repeat-row').remove();
+});
+const heading = document.querySelector('[name="heading"]');
+const intro = document.querySelector('[name="intro"]');
+const titleInput = document.querySelector('[name="title"]');
+const slugInput = document.getElementById('page-slug');
+const slugPreview = document.getElementById('page-slug-preview');
+let slugManuallyEdited = Boolean(slugInput.value);
+function toPageSlug(value) {
+    return value.toLowerCase().trim().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function updateSlugPreview() {
+    slugPreview.textContent = slugInput.value || 'your-page-slug';
+}
+titleInput?.addEventListener('input', function () {
+    if (!slugManuallyEdited) {
+        slugInput.value = toPageSlug(this.value);
+        updateSlugPreview();
+    }
+});
+slugInput?.addEventListener('input', function () {
+    this.value = toPageSlug(this.value);
+    slugManuallyEdited = Boolean(this.value);
+    updateSlugPreview();
+});
+updateSlugPreview();
+heading?.addEventListener('input', function () { document.getElementById('builder-preview-heading').textContent = this.value || 'Your page heading'; });
+intro?.addEventListener('input', function () { document.getElementById('builder-preview-intro').textContent = this.value || 'Your introduction will appear here.'; });
+</script>
+{% endblock %}

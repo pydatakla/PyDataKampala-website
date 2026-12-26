@@ -151,7 +151,7 @@
             </div>
 
             <div class="r-events-grid">
-                {% for event in events %}
+                {% for event in events.all %}
                 <article class="r-event-card">
                     {% if event.get_absolute_url %}
                     <a href="{{ event.get_absolute_url }}" class="r-event-link">

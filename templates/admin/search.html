@@ -12,25 +12,39 @@
     </div>
 
     {% if not query %}
-    <div class="portal-empty"><strong>Enter a search term</strong><span>Search events, pages, RSVPs, and accounts.</span></div>
+    <div class="portal-empty"><strong>Enter a search term</strong><span>{% if is_site_admin %}Search events, pages, RSVPs, and accounts.{% elif can_manage_events %}Search events and attendee registrations.{% else %}Search published events.{% endif %}</span></div>
     {% else %}
     <div class="portal-search-grid">
         <section class="portal-panel">
             <h2>Events <span>{{ events|length }}</span></h2>
-            {% for event in events %}<a href="{% url 'admin:website_event_change' event.pk %}"><strong>{{ event.title }}</strong><small>{{ event.start_date|date:"j M Y" }}</small></a>{% empty %}<p>No matching events.</p>{% endfor %}
+            {% for event in events %}
+                {% if is_site_admin %}
+                <a href="{% url 'admin:website_event_change' event.pk %}"><strong>{{ event.title }}</strong><small>{{ event.start_date|date:"j M Y" }}</small></a>
+                {% elif can_manage_events %}
+                <a href="{% url 'management_portal:event-edit' event.pk %}"><strong>{{ event.title }}</strong><small>{{ event.start_date|date:"j M Y" }}</small></a>
+                {% else %}
+                <a href="{% url 'event-detail' event.slug %}"><strong>{{ event.title }}</strong><small>{{ event.start_date|date:"j M Y" }}</small></a>
+                {% endif %}
+            {% empty %}<p>No matching events.</p>{% endfor %}
         </section>
+        {% if is_site_admin %}
         <section class="portal-panel">
             <h2>Pages <span>{{ pages|length }}</span></h2>
             {% for page in pages %}<a href="{% url 'admin:website_page_change' page.pk %}"><strong>{{ page.title }}</strong><small>/{{ page.slug }}/</small></a>{% empty %}<p>No matching pages.</p>{% endfor %}
         </section>
+        {% endif %}
+        {% if can_manage_events %}
         <section class="portal-panel">
             <h2>RSVPs <span>{{ rsvps|length }}</span></h2>
-            {% for rsvp in rsvps %}<a href="{% url 'admin:website_rsvp_change' rsvp.pk %}"><strong>{{ rsvp.full_name }}</strong><small>{{ rsvp.email }}</small></a>{% empty %}<p>No matching RSVPs.</p>{% endfor %}
+            {% for rsvp in rsvps %}<a href="{% url 'management_portal:event-attendance' rsvp.event_id %}?q={{ rsvp.email|urlencode }}"><strong>{{ rsvp.full_name }}</strong><small>{{ rsvp.email }}</small></a>{% empty %}<p>No matching RSVPs.</p>{% endfor %}
         </section>
+        {% endif %}
+        {% if is_site_admin %}
         <section class="portal-panel">
             <h2>Accounts <span>{{ users|length }}</span></h2>
             {% for account in users %}<a href="{% url 'admin:auth_user_change' account.pk %}"><strong>{{ account.get_username }}</strong><small>{{ account.email|default:"No email" }}</small></a>{% empty %}<p>No matching accounts.</p>{% endfor %}
         </section>
+        {% endif %}
     </div>
     {% endif %}
 </section>

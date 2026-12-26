@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils.text import slugify
 
 
 class Page(models.Model):
@@ -18,6 +20,10 @@ class Page(models.Model):
     show_in_navigation = models.BooleanField(default=False)
     navigation_cta = models.BooleanField(default=False)
     is_published = models.BooleanField(default=True)
+    builder_layout = models.JSONField(default=list, blank=True)
+    theme_primary = models.CharField(max_length=7, default='#1677b9')
+    theme_accent = models.CharField(max_length=7, default='#f59e0b')
+    theme_background = models.CharField(max_length=7, default='#ffffff')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -27,7 +33,21 @@ class Page(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return reverse('content-page', args=[self.slug])
+        return reverse('website-page', args=[self.slug])
+
+    def save(self, *args, **kwargs):
+        max_length = self._meta.get_field('slug').max_length
+        base_slug = (slugify(self.slug or self.title)[:max_length].rstrip('-') or 'page')
+        slug = base_slug
+        suffix = 2
+        while Page.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+            suffix_text = f'-{suffix}'
+            slug = f'{base_slug[:max_length - len(suffix_text)].rstrip("-")}{suffix_text}'
+            suffix += 1
+        self.slug = slug
+        if not self.action_route:
+            self.action_route = 'join'
+        super().save(*args, **kwargs)
 
 
 class PageSection(models.Model):
@@ -43,10 +63,246 @@ class PageSection(models.Model):
         return self.title
 
 
+class WebsiteForm(models.Model):
+    title = models.CharField(max_length=160)
+    slug = models.SlugField(max_length=180, unique=True)
+    description = models.TextField(blank=True)
+    submit_label = models.CharField(max_length=80, default='Submit')
+    success_message = models.CharField(max_length=240, default='Thank you. Your response has been submitted.')
+    is_published = models.BooleanField(default=False)
+    builder_layout = models.JSONField(default=list, blank=True)
+    theme_primary = models.CharField(max_length=7, default='#1677b9')
+    theme_accent = models.CharField(max_length=7, default='#f59e0b')
+    theme_background = models.CharField(max_length=7, default='#ffffff')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('title',)
+
+    def __str__(self):
+        return self.title
+
+
+class WebsiteFormField(models.Model):
+    FIELD_TYPE_CHOICES = (
+        ('text', 'Text'),
+        ('email', 'Email'),
+        ('phone', 'Phone'),
+        ('number', 'Number'),
+        ('textarea', 'Text area'),
+        ('select', 'Dropdown'),
+        ('checkbox', 'Checkbox'),
+    )
+
+    form = models.ForeignKey(WebsiteForm, on_delete=models.CASCADE, related_name='fields')
+    label = models.CharField(max_length=160)
+    field_type = models.CharField(max_length=20, choices=FIELD_TYPE_CHOICES, default='text')
+    placeholder = models.CharField(max_length=160, blank=True)
+    choices = models.TextField(blank=True, help_text='One option per line for dropdown fields.')
+    required = models.BooleanField(default=True)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ('position', 'id')
+
+    def __str__(self):
+        return self.label
+
+
+class FormSubmission(models.Model):
+    form = models.ForeignKey(WebsiteForm, on_delete=models.CASCADE, related_name='submissions')
+    data = models.JSONField(default=dict)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-submitted_at',)
+
+
+class GmailAccountConnection(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    email = models.EmailField()
+    encrypted_refresh_token = models.TextField()
+    connected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='+',
+    )
+    connected_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.email
+
+
+class GmailOAuthClientConfiguration(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    encrypted_credentials = models.TextField()
+    configured_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='+',
+    )
+    configured_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'Gmail OAuth client configuration'
+
+
+class MeetupAccountConnection(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    encrypted_token_data = models.TextField()
+    connected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='+',
+    )
+    connected_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'Meetup account connection'
+
+
+class ProposalSubmission(models.Model):
+    TYPE_CHOICES = (
+        ('talk', 'Talk'),
+        ('workshop', 'Workshop'),
+        ('demo', 'Demo'),
+        ('panel', 'Panel'),
+        ('project', 'Community project'),
+        ('other', 'Other'),
+    )
+    STATUS_SUBMITTED = 'submitted'
+    STATUS_UNDER_REVIEW = 'under_review'
+    STATUS_ACCEPTED = 'accepted'
+    STATUS_WAITLISTED = 'waitlisted'
+    STATUS_DECLINED = 'declined'
+    STATUS_CHOICES = (
+        (STATUS_SUBMITTED, 'Submitted'),
+        (STATUS_UNDER_REVIEW, 'Under review'),
+        (STATUS_ACCEPTED, 'Accepted'),
+        (STATUS_WAITLISTED, 'Waitlisted'),
+        (STATUS_DECLINED, 'Declined'),
+    )
+
+    event = models.ForeignKey(
+        'Event',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='proposal_submissions',
+    )
+    full_name = models.CharField(max_length=160)
+    email = models.EmailField()
+    organization = models.CharField(max_length=160, blank=True)
+    proposal_title = models.CharField(max_length=200)
+    proposal_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='talk')
+    abstract = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_SUBMITTED)
+    reviewer_notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='reviewed_proposals',
+    )
+    reviewed_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return f'{self.proposal_title} - {self.full_name}'
+
+
+class VolunteerSubmission(models.Model):
+    STATUS_NEW = 'new'
+    STATUS_CONTACTED = 'contacted'
+    STATUS_ACCEPTED = 'accepted'
+    STATUS_DECLINED = 'declined'
+    STATUS_CHOICES = (
+        (STATUS_NEW, 'New'),
+        (STATUS_CONTACTED, 'Contacted'),
+        (STATUS_ACCEPTED, 'Accepted'),
+        (STATUS_DECLINED, 'Declined'),
+    )
+
+    full_name = models.CharField(max_length=160)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True)
+    organization = models.CharField(max_length=160, blank=True)
+    interests = models.CharField(max_length=240)
+    skills = models.TextField()
+    availability = models.CharField(max_length=160)
+    message = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_NEW)
+    assigned_event = models.ForeignKey(
+        'Event',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='volunteer_submissions',
+    )
+    portal_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='volunteer_submissions',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return f'{self.full_name} - {self.interests}'
+
+
 class Event(models.Model):
+    CATEGORY_MEETUP = 'meetup'
+    CATEGORY_CONFERENCE = 'conference'
+    CATEGORY_WEEKLY_HANGOUT = 'weekly_hangout'
+    CATEGORY_CHOICES = (
+        (CATEGORY_MEETUP, 'Meetups'),
+        (CATEGORY_CONFERENCE, 'Conference'),
+        (CATEGORY_WEEKLY_HANGOUT, 'Weekly Hangouts'),
+    )
+    EVENT_TYPE_PHYSICAL = 'physical'
+    EVENT_TYPE_ONLINE = 'online'
+    EVENT_TYPE_HYBRID = 'hybrid'
+    EVENT_TYPE_CHOICES = (
+        (EVENT_TYPE_PHYSICAL, 'Physical'),
+        (EVENT_TYPE_ONLINE, 'Online'),
+        (EVENT_TYPE_HYBRID, 'Hybrid'),
+    )
+
+    TICKET_TYPE_FREE = 'free'
+    TICKET_TYPE_PAID = 'paid'
+    TICKET_TYPE_CHOICES = (
+        (TICKET_TYPE_FREE, 'Free'),
+        (TICKET_TYPE_PAID, 'Paid'),
+    )
+
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, blank=True, unique=True)
-    category = models.CharField(max_length=80, default='DATA SCIENCE HANGOUT')
+    category = models.CharField(
+        max_length=80,
+        choices=CATEGORY_CHOICES,
+        default=CATEGORY_WEEKLY_HANGOUT,
+    )
+    event_type = models.CharField(
+        max_length=10,
+        choices=EVENT_TYPE_CHOICES,
+        default=EVENT_TYPE_PHYSICAL,
+    )
     summary = models.CharField(max_length=300)
     description = models.TextField(blank=True)
     start_date = models.DateField()
@@ -54,9 +310,17 @@ class Event(models.Model):
     end_date = models.DateField(blank=True, null=True)
     end_time = models.TimeField(blank=True, null=True)
     location = models.CharField(max_length=200, blank=True)
+    map_url = models.URLField(max_length=500, blank=True)
+    online_meeting_url = models.URLField(max_length=500, blank=True)
     image_path = models.CharField(max_length=255, blank=True, default='images/community-learn.jpg')
     poster = models.ImageField(upload_to='event-posters/', blank=True)
     is_published = models.BooleanField(default=False)
+    show_on_homepage = models.BooleanField(default=False)
+    ticket_type = models.CharField(max_length=10, choices=TICKET_TYPE_CHOICES, default=TICKET_TYPE_FREE)
+    call_for_proposals = models.BooleanField(default=False)
+    proposal_url = models.URLField(max_length=500, blank=True)
+    proposal_deadline = models.DateField(blank=True, null=True)
+    proposal_description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -69,9 +333,46 @@ class Event(models.Model):
     def get_absolute_url(self):
         return reverse('event-detail', args=[self.slug])
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title)
+            slug = base_slug
+            suffix = 2
+            while Event.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base_slug}-{suffix}'
+                suffix += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+        if self.show_on_homepage:
+            Event.objects.filter(show_on_homepage=True).exclude(pk=self.pk).update(show_on_homepage=False)
+
+
+class TicketPackage(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='ticket_packages')
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(max_length=10, default='UGX')
+    quantity_available = models.PositiveIntegerField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ('position', 'id')
+
+    def __str__(self):
+        return f'{self.name} - {self.event.title}'
+
 
 class RSVP(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='rsvps')
+    ticket_package = models.ForeignKey(
+        TicketPackage,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='rsvps',
+    )
     full_name = models.CharField(max_length=160)
     email = models.EmailField()
     organization = models.CharField(max_length=160, blank=True)

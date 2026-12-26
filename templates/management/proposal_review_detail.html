@@ -1,0 +1,59 @@
+{% extends "admin/base.html" %}
+{% block title %}Review proposal | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:proposal-reviews' %}">Proposal Reviews</a><span>/</span><span>{{ proposal.proposal_title }}</span>{% endblock %}
+{% block content_title %}<h1>Review proposal</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="proposal-review-topbar">
+        <div>
+            <span class="proposal-status proposal-status-{{ proposal.status }}">{{ proposal.get_status_display }}</span>
+            <strong>{{ proposal.get_proposal_type_display }}</strong>
+        </div>
+        <a class="management-secondary-button" href="{% url 'management_portal:proposal-reviews' %}">← Back to reviews</a>
+    </div>
+    <div class="proposal-review-layout">
+        <article class="proposal-review-content">
+            <p class="proposal-review-kicker">{{ proposal.get_proposal_type_display }} proposal</p>
+            <h2>{{ proposal.proposal_title }}</h2>
+            <dl class="proposal-review-meta">
+                <div><dt>Speaker</dt><dd>{{ proposal.full_name }}</dd></div>
+                <div><dt>Email</dt><dd>{{ proposal.email }}</dd></div>
+                <div><dt>Organization</dt><dd>{{ proposal.organization|default:"Not provided" }}</dd></div>
+                <div><dt>Submitted</dt><dd>{{ proposal.created_at|date:"j M Y, P" }}</dd></div>
+            </dl>
+            <h3>Abstract</h3>
+            <p class="proposal-review-abstract">{{ proposal.abstract|linebreaksbr }}</p>
+        </article>
+        <aside class="proposal-review-actions">
+            <h2>Review decision</h2>
+            <form method="post" class="proposal-review-form">
+                {% csrf_token %}
+                <label>Status
+                    <select name="status">
+                        {% for value,label in status_choices %}
+                        <option value="{{ value }}" {% if proposal.status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Event assignment
+                    <select name="event">
+                        <option value="">Not assigned</option>
+                        {% for event in events %}
+                        <option value="{{ event.pk }}" {% if proposal.event_id == event.pk %}selected{% endif %}>{{ event.title }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Reviewer notes
+                    <textarea name="reviewer_notes" rows="8">{{ proposal.reviewer_notes }}</textarea>
+                </label>
+                {% if proposal.reviewed_by %}
+                <p class="proposal-review-audit">Last reviewed by {{ proposal.reviewed_by.get_username }}{% if proposal.reviewed_at %} on {{ proposal.reviewed_at|date:"j M Y, P" }}{% endif %}</p>
+                {% endif %}
+                <div class="proposal-review-buttons">
+                    <button type="submit" class="portal-primary-button">Save decision</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+</section>
+{% endblock %}

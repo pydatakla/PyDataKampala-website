@@ -223,6 +223,351 @@
     color: var(--muted);
 }
 
+.community-proposals-section {
+    background: #eef4f5;
+}
+
+.community-proposals-inner,
+.event-proposals-inner {
+    display: flex;
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+    padding: 64px 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+}
+
+.community-proposals-inner h2,
+.event-proposals-inner h2 {
+    margin: 10px 0 12px;
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.08;
+    letter-spacing: -0.06em;
+}
+
+.community-proposals-inner p,
+.event-proposals-inner p {
+    max-width: 680px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.community-proposals-inner .button,
+.event-proposals-action .button {
+    flex: 0 0 auto;
+}
+
+.event-proposals-section {
+    background: #eef4f5;
+}
+
+.event-proposals-action {
+    display: grid;
+    justify-items: end;
+    gap: 12px;
+}
+
+.event-proposals-action span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.proposal-layout {
+    display: grid;
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+    padding: 72px 0 100px;
+    align-items: start;
+    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.proposal-section-heading {
+    display: flex;
+    margin-bottom: 28px;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.proposal-section-heading h2 {
+    margin: 10px 0 0;
+    font-size: clamp(30px, 4vw, 44px);
+    letter-spacing: -0.06em;
+}
+
+.proposal-admin-link {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 0 12px;
+}
+
+.proposal-call-list {
+    display: grid;
+    gap: 12px;
+}
+
+.proposal-call-card {
+    display: grid;
+    grid-template-columns: 132px 1fr;
+    border: 1px solid var(--line);
+    background: #fff;
+}
+
+.proposal-call-date {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    background: #eef4f5;
+}
+
+.proposal-call-date span,
+.proposal-call-date small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.proposal-call-date strong {
+    margin: 4px 0;
+    font-size: 38px;
+    line-height: 1;
+}
+
+.proposal-call-copy {
+    padding: 24px 28px;
+}
+
+.proposal-call-copy h3 {
+    margin: 8px 0;
+    font-size: 24px;
+    letter-spacing: -0.04em;
+}
+
+.proposal-call-copy > p:not(.event-category) {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.proposal-call-actions {
+    display: flex;
+    margin-top: 16px;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.proposal-call-actions a {
+    border-bottom: 1px solid var(--orange);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    padding-bottom: 3px;
+}
+
+.proposal-form-panel {
+    margin-top: 28px;
+    padding: 32px;
+    border: 1px solid var(--line);
+    background: #fff;
+}
+
+.proposal-form-panel h2 {
+    margin: 10px 0 22px;
+    font-size: 28px;
+}
+
+.proposal-form {
+    display: grid;
+    gap: 10px;
+}
+
+.proposal-form label {
+    display: grid;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.proposal-form .form-control {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    padding: 10px 12px;
+}
+
+.proposal-form textarea.form-control {
+    resize: vertical;
+}
+
+.proposal-form .button {
+    justify-self: start;
+    margin-top: 8px;
+}
+
+.proposal-success {
+    display: grid;
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid #b9ddd4;
+    background: #edf7f4;
+    color: #245b50;
+}
+
+.proposal-calendar-panel {
+    position: sticky;
+    top: 18px;
+    border: 1px solid var(--line);
+    background: #fff;
+}
+
+.proposal-calendar-heading {
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: 48px 1fr 48px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+}
+
+.proposal-calendar-heading h2 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.proposal-calendar-heading a {
+    color: var(--ink);
+    font-size: 18px;
+}
+
+.proposal-calendar-weekdays,
+.proposal-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.proposal-calendar-weekdays span {
+    min-height: 34px;
+    display: grid;
+    place-items: center;
+    border-right: 1px solid #eef0f2;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.proposal-calendar-day {
+    min-height: 64px;
+    display: grid;
+    align-content: space-between;
+    border-top: 1px solid #eef0f2;
+    border-right: 1px solid #eef0f2;
+    padding: 7px;
+    font-size: 11px;
+}
+
+.proposal-calendar-day.is-empty {
+    background: #fafafa;
+}
+
+.proposal-calendar-day.has-deadline {
+    background: #eef4f5;
+}
+
+.proposal-calendar-day a {
+    color: #a33c2b;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.proposal-submit-layout {
+    display: grid;
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+    padding: 72px 0 100px;
+    align-items: start;
+    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.proposal-submit-layout .proposal-form-panel {
+    margin-top: 0;
+}
+
+.proposal-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.proposal-back-link {
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: underline;
+}
+
+.proposal-submit-guide {
+    padding: 28px;
+    border: 1px solid var(--line);
+    background: #eef4f5;
+}
+
+.proposal-submit-guide h2 {
+    margin: 10px 0 16px;
+    font-size: 26px;
+    letter-spacing: -0.05em;
+}
+
+.proposal-submit-guide ul {
+    margin: 0 0 24px;
+    padding-left: 18px;
+    color: var(--muted);
+    line-height: 1.8;
+}
+
+.proposal-submit-guide > div {
+    display: grid;
+    gap: 8px;
+}
+
+.proposal-submit-guide > div strong {
+    margin-bottom: 4px;
+}
+
+.proposal-submit-guide > div a {
+    display: grid;
+    padding: 10px 0;
+    border-top: 1px solid rgba(var(--ink-rgb), 0.10);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.proposal-submit-guide > div a span {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 10px;
+}
+
 .event-detail-page {
     background: var(--paper);
 }
@@ -272,6 +617,17 @@
     font-size: 15px;
     gap: 8px;
     flex-wrap: wrap;
+}
+
+.event-detail-meta a {
+    color: #fff;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.event-detail-meta a span {
+    color: var(--orange);
 }
 
 .event-detail-meta span + span::before {
@@ -468,6 +824,409 @@
 
 .rsvp-form .button-primary:hover {
     background: var(--blue);
+}
+
+.event-ticket-packages {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.event-ticket-package,
+.event-free-ticket {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+}
+
+.event-ticket-package-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.event-ticket-package strong,
+.event-free-ticket strong {
+    font-size: 13px;
+}
+
+.event-ticket-package-heading > span {
+    color: var(--blue-dark);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.event-ticket-package p,
+.event-ticket-package small,
+.event-free-ticket span {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ticket-add-form {
+    display: flex;
+    margin-top: 10px;
+    align-items: end;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ticket-add-form label {
+    display: grid;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.ticket-add-form input {
+    width: 84px;
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    font: inherit;
+}
+
+.ticket-add-form .button {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.event-cart {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+.event-cart h3 {
+    margin: 0 0 12px;
+    font-size: 17px;
+}
+
+.event-cart > p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.event-cart-row,
+.checkout-cart-row {
+    display: flex;
+    padding: 10px 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.event-cart-row > div,
+.checkout-cart-row > div {
+    display: grid;
+    gap: 3px;
+}
+
+.event-cart-row strong,
+.checkout-cart-row strong {
+    font-size: 13px;
+}
+
+.event-cart-row span,
+.checkout-cart-row span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.event-cart-row button {
+    border: 0;
+    background: transparent;
+    color: #a33c2b;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+}
+
+.event-cart .event-cart-checkout {
+    display: flex;
+    margin-top: 14px;
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.event-cart-open {
+    display: flex;
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.event-cart-open span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ticket-cart-modal {
+    position: fixed;
+    z-index: 110;
+    display: none;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(18, 20, 28, 0.68);
+}
+
+.ticket-cart-modal.is-open {
+    display: flex;
+}
+
+.ticket-cart-modal-panel {
+    position: relative;
+    width: min(100%, 520px);
+    max-height: min(90vh, 720px);
+    overflow-y: auto;
+    padding: 32px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(18, 20, 28, 0.28);
+}
+
+.ticket-cart-modal-panel h2 {
+    margin: 8px 0 20px;
+    font-size: 28px;
+    letter-spacing: -0.05em;
+}
+
+.ticket-cart-modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 24px;
+}
+
+.ticket-cart-modal-items {
+    border-top: 1px solid var(--line);
+}
+
+.ticket-cart-modal-row {
+    display: flex;
+    padding: 16px 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.ticket-cart-modal-row > div {
+    display: grid;
+    gap: 5px;
+}
+
+.ticket-cart-modal-row strong {
+    font-size: 15px;
+}
+
+.ticket-cart-modal-row span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ticket-cart-modal-row button {
+    border: 0;
+    background: transparent;
+    color: #a33c2b;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.ticket-cart-modal-checkout {
+    display: flex;
+    margin-top: 20px;
+    padding: 14px 18px;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.ticket-checkout-notice {
+    padding: 12px;
+    background: #fff7e8;
+    color: #704b0b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.ticket-notices p {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #e6d09e;
+    background: #fff7e8;
+    color: #704b0b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.ticket-notices p.success {
+    border-color: #b9ddd4;
+    background: #edf7f4;
+    color: #245b50;
+}
+
+.ticket-checkout-layout {
+    display: grid;
+    width: min(100% - 64px, 1120px);
+    margin: 0 auto;
+    padding: 64px 0 90px;
+    align-items: start;
+    gap: 28px;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.ticket-checkout-summary,
+.ticket-checkout-form {
+    padding: 28px;
+    border: 1px solid var(--line);
+    background: #fff;
+}
+
+.ticket-checkout-summary h2,
+.ticket-checkout-form h2 {
+    margin: 8px 0 18px;
+    font-size: 24px;
+}
+
+.checkout-cart-total {
+    display: flex;
+    margin: 14px 0 24px;
+    justify-content: space-between;
+    font-size: 16px;
+}
+
+.ticket-checkout-form > p:not(.events-kicker) {
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.ticket-checkout-form .proposal-form {
+    display: grid;
+    gap: 12px;
+}
+
+.ticket-checkout-form .proposal-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ticket-checkout-form .form-control {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    font: inherit;
+}
+
+.ticket-checkout-form textarea.form-control {
+    min-height: 90px;
+}
+
+.ticket-checkout-form .button {
+    min-height: 46px;
+    padding: 0 16px;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 800;
+}
+
+.ticket-attendee-print-heading {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .ticket-checkout-layout {
+        width: calc(100% - 40px);
+        grid-template-columns: 1fr;
+    }
+
+    .ticket-checkout-summary,
+    .ticket-checkout-form {
+        padding: 20px;
+    }
+
+    .ticket-cart-modal-panel {
+        padding: 26px 20px 20px;
+    }
+}
+
+@media print {
+    .portal-sidebar,
+    .portal-topbar,
+    .ticket-attendee-page .management-toolbar,
+    .ticket-attendee-page .management-pagination,
+    .skip-to-content-link {
+        display: none !important;
+    }
+
+    .portal-shell {
+        margin: 0 !important;
+    }
+
+    .portal-main {
+        padding: 0 !important;
+    }
+
+    .ticket-attendee-page {
+        position: static;
+        width: 100%;
+        padding: 0;
+    }
+
+    .ticket-attendee-page .portal-table-panel,
+    .ticket-attendee-page .portal-table-content {
+        overflow: visible !important;
+        border: 0 !important;
+    }
+
+    .ticket-attendee-page .ticket-attendee-print-heading {
+        display: block !important;
+    }
+
+    .ticket-attendee-page .portal-table {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
 }
 
 .ticket-modal-backdrop {
@@ -671,8 +1430,51 @@
     .events-hero-inner,
     .events-list-section,
     .event-detail-hero-inner,
-    .event-detail-content {
+    .event-detail-content,
+    .community-proposals-inner,
+    .event-proposals-inner,
+    .proposal-layout {
         width: calc(100% - 40px);
+    }
+
+    .community-proposals-inner,
+    .event-proposals-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 48px 0;
+    }
+
+    .event-proposals-action {
+        justify-items: start;
+    }
+
+    .proposal-layout {
+        padding: 48px 0 70px;
+        grid-template-columns: 1fr;
+    }
+
+    .proposal-submit-layout {
+        width: calc(100% - 40px);
+        padding: 48px 0 70px;
+        grid-template-columns: 1fr;
+    }
+
+    .proposal-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .proposal-call-card {
+        grid-template-columns: 88px 1fr;
+    }
+
+    .proposal-call-copy {
+        padding: 20px;
+    }
+
+    .proposal-calendar-panel {
+        position: static;
+        grid-row: 1;
     }
 
     .events-hero-inner {
@@ -694,6 +1496,11 @@
     .event-detail-meta span {
         display: block;
         margin-top: 5px;
+    }
+
+    .event-detail-meta a {
+        display: inline-block;
+        margin-top: 8px;
     }
 
     .event-detail-meta span + span::before {

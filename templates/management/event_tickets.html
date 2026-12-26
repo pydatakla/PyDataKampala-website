@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block extrastyle %}<link rel="stylesheet" href="{% static 'css/events.css' %}?v=6">{% endblock %}
+{% block title %}Ticket attendees | {{ event.title }}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><a href="{% url 'management_portal:events' %}">Events</a><span>/</span><span>Ticket attendees</span>{% endblock %}
+{% block content_title %}<h1>{{ event.title }} — Ticket Attendees</h1>{% endblock %}
+{% block content %}
+<section class="management-page ticket-attendee-page">
+    <div class="ticket-attendee-print-heading">
+        <h1>{{ event.title }} — Ticket Attendees</h1>
+        <p>{{ event.start_date|date:"j F Y" }}{% if event.location %} · {{ event.location }}{% endif %}</p>
+    </div>
+    <div class="management-toolbar">
+        <form method="get" class="ticket-attendee-search">
+            <input type="search" name="q" value="{{ query }}" placeholder="Search attendees">
+            <button type="submit">Search</button>
+        </form>
+        <button type="button" class="portal-primary-button" onclick="window.print()">Print attendee list</button>
+    </div>
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if is_paid %}
+            <div class="portal-empty"><strong>Payment confirmation is not configured</strong><span>Paid ticket registrations are not considered confirmed and are excluded from this print list.</span></div>
+            {% else %}
+            <p class="ticket-attendee-count">{{ attendees|length }} confirmed attendee{{ attendees|length|pluralize }}</p>
+            {% if attendees %}
+            <table class="portal-table">
+                <thead>
+                    <tr><th>Ticket ID</th><th>Attendee</th><th>Email</th><th>Organization</th><th>Package</th><th>Price</th><th>Registered</th></tr>
+                </thead>
+                <tbody>
+                {% for attendee in attendees %}
+                    <tr>
+                        <td>PDK-{{ attendee.pk|stringformat:"05d" }}</td>
+                        <td><strong>{{ attendee.full_name }}</strong></td>
+                        <td>{{ attendee.email }}</td>
+                        <td>{{ attendee.organization|default:"—" }}</td>
+                        <td>{{ attendee.ticket_package.name|default:"Free admission" }}</td>
+                        <td>{% if attendee.ticket_package %}{{ attendee.ticket_package.currency }} {{ attendee.ticket_package.price|floatformat:0 }}{% else %}Free{% endif %}</td>
+                        <td>{{ attendee.created_at|date:"j M Y, P" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>No confirmed attendees yet</strong><span>Confirmed tickets will appear here for printing.</span></div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

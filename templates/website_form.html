@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}{{ website_form.title }} | PyData Kampala{% endblock %}
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="content-page built-page" style="--builder-primary: {{ website_form.theme_primary }}; --builder-accent: {{ website_form.theme_accent }}; --builder-background: {{ website_form.theme_background }}">
+    {% if form_preview %}
+    <div class="builder-preview-notice" role="status">
+        <strong>Form preview</strong>
+        <span>This staff-only preview does not accept submissions.</span>
+        <a href="{% url 'management_portal:form-builder-edit' website_form.pk %}">Back to form editor</a>
+        {% if website_form.is_published %}<a href="{% url 'website-form' website_form.slug %}">Open public form</a>{% endif %}
+    </div>
+    {% endif %}
+    <section class="page-hero">
+        <div class="page-hero-inner">
+            <p class="eyebrow">PyData Kampala</p>
+            <h1>{{ website_form.title }}</h1>
+            {% if website_form.description %}<p class="page-intro">{{ website_form.description }}</p>{% endif %}
+        </div>
+    </section>
+    <section class="page-sections">
+        <div class="page-card" style="max-width:720px;margin:0 auto;">
+            {% if submitted %}
+            <h2>{{ website_form.success_message }}</h2>
+            {% else %}
+            <form {% if not form_preview %}method="post"{% endif %}>
+                {% if not form_preview %}{% csrf_token %}{% endif %}
+                {% for field in website_form.fields.all %}
+                <label style="display:grid;gap:6px;margin-bottom:16px;font-weight:700;">
+                    {{ field.label }}{% if field.required %} *{% endif %}
+                    {% if field.field_type == 'textarea' %}
+                    <textarea name="{{ field.label }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %} rows="5"></textarea>
+                    {% elif field.field_type == 'select' %}
+                    <select name="{{ field.label }}" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %}>
+                        <option value="">Choose an option</option>
+                        {% for choice in field.choices.splitlines %}
+                        <option value="{{ choice }}">{{ choice }}</option>
+                        {% endfor %}
+                    </select>
+                    {% elif field.field_type == 'checkbox' %}
+                    <input type="checkbox" name="{{ field.label }}" value="Yes" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %}>
+                    {% else %}
+                    <input type="{% if field.field_type == 'email' %}email{% elif field.field_type == 'number' %}number{% elif field.field_type == 'phone' %}tel{% else %}text{% endif %}" name="{{ field.label }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %}>
+                    {% endif %}
+                </label>
+                {% endfor %}
+                {% if form_preview %}
+                <button type="button" class="button button-primary" disabled>{{ website_form.submit_label }}</button>
+                {% else %}
+                <button type="submit" class="button button-primary">{{ website_form.submit_label }}</button>
+                {% endif %}
+            </form>
+            {% endif %}
+        </div>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

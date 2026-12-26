@@ -7,7 +7,9 @@
     <form class="management-toolbar" method="get">
         <input type="search" name="q" value="{{ query }}" placeholder="Search events, categories, or locations">
         <button type="submit">Search</button>
+        {% if can_manage_events %}
         <a class="portal-primary-button" href="{% url 'management_portal:event-add' %}">＋ New event</a>
+        {% endif %}
     </form>
     <div class="portal-table-panel">
         <div class="portal-table-content">
@@ -17,7 +19,7 @@
                     <th><a href="?q={{ query }}&amp;sort={% if sort == 'title' %}-title{% else %}title{% endif %}&amp;page_size={{ page_size }}">Event</a></th>
                     <th><a href="?q={{ query }}&amp;sort={% if sort == 'start_date' %}-start_date{% else %}start_date{% endif %}&amp;page_size={{ page_size }}">Date</a></th>
                     <th><a href="?q={{ query }}&amp;sort={% if sort == 'location' %}-location{% else %}location{% endif %}&amp;page_size={{ page_size }}">Location</a></th>
-                    <th>Status</th><th>RSVPs</th><th></th>
+                    <th>Status</th>{% if can_manage_events %}<th>RSVPs</th>{% endif %}<th></th>
                 </tr></thead>
                 <tbody>
                 {% for event in page.object_list %}
@@ -26,8 +28,16 @@
                     <td>{{ event.start_date|date:"j M Y" }}{% if event.start_time %}<small>{{ event.start_time|time:"P" }}</small>{% endif %}</td>
                     <td>{{ event.location|default:"Not set" }}</td>
                     <td>{% if event.is_published %}<span class="portal-status success">Published</span>{% else %}<span class="portal-status">Draft</span>{% endif %}</td>
-                    <td>{{ event.rsvps.count }}</td>
-                    <td><a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a></td>
+                    {% if can_manage_events %}<td>{{ event.rsvps.count }}</td>{% endif %}
+                    <td>
+                        {% if can_manage_events %}
+                        <a class="portal-row-action" href="{% url 'management_portal:event-attendance' event.pk %}">Attendance</a>
+                        <a class="portal-row-action" href="{% url 'management_portal:event-tickets' event.pk %}">Ticket list</a>
+                        <a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a>
+                        {% else %}
+                        <a class="portal-row-action" href="{% url 'event-detail' event.slug %}">View event</a>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
                 </tbody>

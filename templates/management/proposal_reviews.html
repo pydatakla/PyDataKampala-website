@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+{% block title %}Proposal Reviews | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><span>Proposal Reviews</span>{% endblock %}
+{% block content_title %}<h1>Proposal Reviews</h1>{% endblock %}
+{% block secondary_navigation %}
+<nav class="management-secondary-nav" aria-label="Proposal management">
+    <div class="management-secondary-tabs">
+        <a class="active" href="{% url 'management_portal:proposal-reviews' %}">Review queue</a>
+        <a href="{% url 'management_portal:event-add' %}?call_for_proposals=1">Add proposal call</a>
+    </div>
+    <form class="attendance-secondary-search" method="get">
+        <label for="proposal-search" class="sr-only">Search proposals</label>
+        <input id="proposal-search" type="search" name="q" value="{{ query }}" placeholder="Search proposals">
+        <button type="submit">Search</button>
+    </form>
+</nav>
+{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="management-toolbar proposal-review-toolbar">
+        <strong>{{ page.paginator.count }} proposal{{ page.paginator.count|pluralize }} · {{ pending_count }} pending</strong>
+        <form method="get">
+            <input type="hidden" name="q" value="{{ query }}">
+            <label>Status
+                <select name="status" onchange="this.form.submit()">
+                    <option value="">All statuses</option>
+                    {% for value,label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Type
+                <select name="type" onchange="this.form.submit()">
+                    <option value="">All types</option>
+                    {% for value,label in type_choices %}
+                    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if page.object_list %}
+            <table class="portal-table proposal-review-table">
+                <thead><tr><th>Proposal</th><th>Speaker</th><th>Event</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+                <tbody>
+                {% for proposal in page.object_list %}
+                <tr>
+                    <td><strong>{{ proposal.proposal_title }}</strong><small>{{ proposal.abstract|truncatewords:12 }}</small></td>
+                    <td><strong>{{ proposal.full_name }}</strong><small>{{ proposal.email }}</small></td>
+                    <td>{{ proposal.event.title|default:"Not assigned" }}</td>
+                    <td>{{ proposal.get_proposal_type_display }}</td>
+                    <td><span class="proposal-status proposal-status-{{ proposal.status }}">{{ proposal.get_status_display }}</span></td>
+                    <td>{{ proposal.created_at|date:"j M Y" }}</td>
+                    <td><a class="portal-row-action" href="{% url 'management_portal:proposal-review-detail' proposal.pk %}">Review</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>No proposals found</strong><span>Try changing the search or filters.</span></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="management-table-footer">
+        <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+        <nav class="management-pagination" aria-label="Proposal pagination">
+            {% if page.has_previous %}<a href="?q={{ query }}&amp;status={{ selected_status }}&amp;type={{ selected_type }}&amp;page={{ page.previous_page_number }}">←</a>{% endif %}
+            <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?q={{ query }}&amp;status={{ selected_status }}&amp;type={{ selected_type }}&amp;page={{ page.next_page_number }}">→</a>{% endif %}
+        </nav>
+    </div>
+</section>
+{% endblock %}

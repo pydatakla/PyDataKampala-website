@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% block title %}Form responses | {{ website_form.title }}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:website-builder' %}">Website Builder</a><span>/</span><a href="{% url 'management_portal:form-builder-edit' website_form.pk %}">{{ website_form.title }}</a><span>/</span><span>Responses</span>{% endblock %}
+{% block content_title %}<h1>Responses: {{ website_form.title }}</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="management-toolbar">
+        <strong>{{ page.paginator.count }} response{{ page.paginator.count|pluralize }}</strong>
+        <div>
+            <a class="portal-secondary-button" href="{% url 'management_portal:form-builder-edit' website_form.pk %}">Back to form editor</a>
+            <a class="portal-secondary-button" href="{% url 'management_portal:website-builder' %}">Website Builder</a>
+        </div>
+    </div>
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if rows %}
+            <div class="portal-table-wrap">
+                <table class="portal-table">
+                    <thead>
+                        <tr>
+                            <th>Submitted</th>
+                            {% for label in field_labels %}<th>{{ label }}</th>{% endfor %}
+                            <th>Response</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>{{ row.submission.submitted_at|date:"j M Y, P" }}</td>
+                            {% for value in row.values %}<td>{{ value|default:"—" }}</td>{% endfor %}
+                            <td><a class="portal-row-action" href="{% url 'management_portal:form-submission-detail' website_form.pk row.submission.pk %}">View response</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="portal-empty"><strong>No responses yet</strong><span>New submissions to this form will appear here.</span></div>
+            {% endif %}
+        </div>
+    </div>
+    {% if page.paginator.num_pages > 1 %}
+    <nav class="management-pagination" aria-label="Response pages">
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next →</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

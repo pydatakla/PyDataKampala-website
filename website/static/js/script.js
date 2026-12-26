@@ -16,3 +16,29 @@ if (menuToggle && navigation) {
         }
     });
 }
+
+const revealSections = document.querySelectorAll('.scroll-reveal-section');
+
+if (revealSections.length) {
+    document.documentElement.classList.add('reveal-enabled');
+
+    if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.18,
+            rootMargin: '0px 0px -40px',
+        });
+
+        revealSections.forEach((section) => {
+            revealObserver.observe(section);
+        });
+    } else {
+        revealSections.forEach((section) => section.classList.add('is-visible'));
+    }
+}

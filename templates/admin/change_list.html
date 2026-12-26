@@ -145,7 +145,11 @@
 {% block object-tools %}
 {% if cl.opts.model_name != 'user' and cl.opts.model_name != 'rsvp' %}
 <ul class="object-tools portal-object-tools">
+{% if cl.opts.model_name == 'page' %}
+<li><a href="{% url 'management_portal:page-builder-add' %}" class="addlink">＋ Add page</a></li>
+{% else %}
 {% block object-tools-items %}{% change_list_object_tools %}{% endblock %}
+{% endif %}
 </ul>
 {% endif %}
 {% endblock %}

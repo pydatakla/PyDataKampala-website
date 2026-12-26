@@ -46,6 +46,9 @@
                     <p class="event-location">{{ event.location }}</p>
                     {% endif %}
                     <p class="event-summary">{{ event.summary }}</p>
+                    {% if event.call_for_proposals %}
+                    <p class="event-proposal-status">Call for proposals open{% if event.proposal_deadline %} · Deadline {{ event.proposal_deadline|date:"j M Y" }}{% endif %}</p>
+                    {% endif %}
                     <a class="event-link" href="{{ event.get_absolute_url }}">View event <span aria-hidden="true">↗</span></a>
                 </div>
             </article>
@@ -57,6 +60,16 @@
             <p>New meetups and workshops will appear here.</p>
         </div>
         {% endif %}
+    </section>
+    <section class="community-proposals-section" aria-labelledby="community-proposals-title">
+        <div class="community-proposals-inner">
+            <div>
+                <p class="events-kicker">Call for proposals</p>
+                <h2 id="community-proposals-title">Have something to teach or share?</h2>
+                <p>Submit a talk, workshop, demo, or community project idea for an upcoming PyData Kampala event.</p>
+            </div>
+            <a class="button button-primary" href="{% url 'submit-proposal' %}">Submit a proposal <span aria-hidden="true">↗</span></a>
+        </div>
     </section>
 </main>
 {% include 'partials/site_footer.html' %}

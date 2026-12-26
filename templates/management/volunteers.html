@@ -1,0 +1,102 @@
+{% extends "admin/base.html" %}
+{% block title %}Volunteers | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><span>Volunteers</span>{% endblock %}
+{% block content_title %}<h1>Volunteer Applications</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <form class="management-toolbar" method="get">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search names, email, skills, or interests">
+        <select name="status" aria-label="Volunteer status">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Search</button>
+        <a class="portal-primary-button" href="?{{ request.GET.urlencode }}{% if request.GET.urlencode %}&amp;{% endif %}export=csv">Export CSV</a>
+    </form>
+    <div class="portal-table-panel volunteer-applications-panel">
+        <form method="post" class="attendance-toolbar volunteer-bulk-toolbar" id="volunteer-bulk-status">
+            {% csrf_token %}
+            <strong>{{ page.paginator.count }} application{{ page.paginator.count|pluralize }}</strong>
+            <div class="volunteer-bulk-actions">
+                <select name="status" aria-label="Set selected status">
+                    <option value="">Set status</option>
+                    {% for value, label in bulk_status_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Apply</button>
+            </div>
+        </form>
+        {% if page.object_list %}
+        <div class="attendance-table-wrap volunteer-table-wrap" role="region" aria-label="Volunteer application details" tabindex="0">
+            <table class="attendance-table volunteer-application-table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="volunteer-select-all" aria-label="Select all volunteer applications"></th>
+                        <th>Volunteer</th>
+                        <th>Contact</th>
+                        <th>Interests</th>
+                        <th>Skills</th>
+                        <th>Availability</th>
+                        <th>Assigned event</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                        <th>Portal access</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for volunteer in page.object_list %}
+                <tr>
+                    <td><input type="checkbox" name="volunteer_ids" value="{{ volunteer.pk }}" class="volunteer-check" form="volunteer-bulk-status" aria-label="Select {{ volunteer.full_name }}"></td>
+                    <td>
+                        <strong>{{ volunteer.full_name }}</strong>
+                        <small>{{ volunteer.organization|default:"Community volunteer" }}</small>
+                        <div class="volunteer-application-actions">
+                            <a class="portal-row-action" href="{% url 'management_portal:volunteer-onboarding' volunteer.pk %}">
+                                {% if volunteer.portal_user_id %}Resend invite{% else %}Accept &amp; invite{% endif %}
+                            </a>
+                            {% if user.is_superuser %}
+                                {% if volunteer.portal_user_id %}
+                                <a class="portal-row-action" href="{% url 'admin:auth_user_change' volunteer.portal_user_id %}">User Management</a>
+                                {% else %}
+                                <a class="portal-row-action" href="{% url 'admin:auth_user_changelist' %}?q={{ volunteer.email|urlencode }}">User Management</a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>{{ volunteer.email }}{% if volunteer.phone %}<small>{{ volunteer.phone }}</small>{% endif %}</td>
+                    <td>{{ volunteer.interests }}</td>
+                    <td>{{ volunteer.skills|truncatewords:12 }}</td>
+                    <td>{{ volunteer.availability }}</td>
+                    <td>{{ volunteer.assigned_event|default:"Not assigned" }}</td>
+                    <td><span class="attendance-badge">{{ volunteer.get_status_display }}</span></td>
+                    <td>{{ volunteer.created_at|date:"j M Y" }}<small>{{ volunteer.created_at|time:"P" }}</small></td>
+                    <td>
+                        {% if volunteer.portal_user_id %}<span class="portal-status success">Portal access sent</span>{% else %}<span class="portal-status">Not invited</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="attendance-empty"><div><strong>No volunteer applications found</strong><p>Try another search or status filter.</p></div></div>
+        {% endif %}
+    </div>
+    <div class="management-table-footer">
+        <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+        <nav class="management-pagination" aria-label="Volunteer applications pagination">
+            {% if page.has_previous %}<a href="?q={{ query }}&amp;status={{ selected_status }}&amp;page={{ page.previous_page_number }}">←</a>{% endif %}
+            <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?q={{ query }}&amp;status={{ selected_status }}&amp;page={{ page.next_page_number }}">→</a>{% endif %}
+        </nav>
+    </div>
+</section>
+<script>
+document.getElementById('volunteer-select-all')?.addEventListener('change', function () {
+    document.querySelectorAll('.volunteer-check').forEach(function (checkbox) { checkbox.checked = this.checked; }, this);
+});
+</script>
+{% endblock %}

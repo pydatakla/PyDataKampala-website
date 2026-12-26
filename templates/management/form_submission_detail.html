@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Form response | {{ website_form.title }}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:website-builder' %}">Website Builder</a><span>/</span><a href="{% url 'management_portal:form-builder-edit' website_form.pk %}">{{ website_form.title }}</a><span>/</span><a href="{% url 'management_portal:form-submissions' website_form.pk %}">Responses</a><span>/</span><span>Response #{{ submission.pk }}</span>{% endblock %}
+{% block content_title %}<h1>Response #{{ submission.pk }}</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="management-toolbar">
+        <strong>{{ website_form.title }} · {{ submission.submitted_at|date:"j M Y, P" }}</strong>
+        <a class="portal-secondary-button" href="{% url 'management_portal:form-submissions' website_form.pk %}">Back to responses</a>
+    </div>
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if submission.data %}
+            <table class="portal-table">
+                <thead><tr><th>Form field</th><th>Submitted value</th></tr></thead>
+                <tbody>
+                    {% for label,value in submission.data.items %}
+                    <tr><th scope="row">{{ label }}</th><td>{{ value|default:"—" }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>This response has no field data</strong><span>The submission record is empty.</span></div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "admin/base.html" %}
+{% block title %}Email Settings | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'admin:index' %}">Administration</a><span>/</span><span>Email Settings</span>{% endblock %}
+{% block content_title %}<h1>Email Settings</h1>{% endblock %}
+{% block content %}
+<section class="management-page email-settings-page">
+    <div class="email-settings-panel">
+        <div class="email-settings-content">
+            <header class="email-settings-heading">
+                <span class="email-settings-icon" aria-hidden="true">✉</span>
+                <div>
+                    <p class="email-settings-eyebrow">Email delivery</p>
+                    <h2>Send portal email with Gmail</h2>
+                    <p>Connect an organization Gmail account to send event tickets, calendar reminders, and other portal email. Access is limited to sending mail; the portal never asks for your Gmail password.</p>
+                </div>
+            </header>
+
+            {% if connection %}
+            <div class="email-connection-status is-connected">
+                <span class="email-connection-icon" aria-hidden="true">✓</span>
+                <div>
+                    <strong>Gmail connected</strong>
+                    <p>{{ connection.email }} · linked {{ connection.connected_at|date:"j M Y, P" }}</p>
+                </div>
+            </div>
+            <div class="email-connection-actions">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="send_test">
+                    <button class="portal-primary-button" type="submit">Send test email</button>
+                </form>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="disconnect">
+                    <button class="portal-secondary-button" type="submit">Disconnect Gmail</button>
+                </form>
+            </div>
+            {% else %}
+            <div class="email-connection-status is-disconnected">
+                <span class="email-connection-icon" aria-hidden="true">!</span>
+                <div>
+                    <strong>No Gmail account connected</strong>
+                    <p>Email sending will remain disabled until an account is linked.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if oauth_ready %}
+            <a class="portal-primary-button" href="{% url 'management_portal:gmail-connect' %}">
+                {% if connection %}Connect another Gmail account{% else %}Connect Gmail{% endif %}
+            </a>
+            {% else %}
+            <section class="email-setup-panel">
+            <h3>Finish Gmail setup</h3>
+            {% if oauth_configuration_error %}<p class="errornote">{{ oauth_configuration_error }}</p>{% endif %}
+            {% if not token_encryption_configured %}
+            <p>First create a private project-root <code>.env</code> file. Generate an encryption key by running this command in the project terminal:</p>
+            <pre class="email-key-command"><code>python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"</code></pre>
+            <p>Put the printed value in <code>.env</code> as <code>GMAIL_TOKEN_ENCRYPTION_KEY=your-generated-key</code>, then restart Django. See <code>.env.example</code> for the format. This key protects the uploaded OAuth file and Gmail refresh token.</p>
+            {% elif not oauth_client_configured %}
+            <ol>
+                <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a>, create or select a project, and enable the Gmail API.</li>
+                <li>Configure the OAuth consent screen. If it is in testing mode, add the Gmail account you will connect as a test user.</li>
+                <li>Create an OAuth client ID for a <strong>Web application</strong> and add this exact authorized redirect URI:</li>
+            </ol>
+            <p><code>{{ redirect_uri }}</code></p>
+            <p>Download the OAuth client JSON file after adding the redirect URI, then upload it here. The portal encrypts the client ID and secret before storing them.</p>
+            <form method="post" enctype="multipart/form-data" class="gmail-oauth-upload">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upload_oauth_client">
+                <label for="gmail-oauth-client-file">Google OAuth Web client JSON</label>
+                <input id="gmail-oauth-client-file" type="file" name="oauth_client_file" accept=".json,application/json" required>
+                <button class="portal-primary-button" type="submit">Upload OAuth file</button>
+            </form>
+            <p>Only superusers can upload this file. Never upload it to Firebase or commit it to source control.</p>
+            {% endif %}
+            </section>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="email-settings-panel meetup-settings-panel">
+        <div class="email-settings-content">
+            <header class="email-settings-heading">
+                <span class="email-settings-icon" aria-hidden="true">↗</span>
+                <div>
+                    <p class="email-settings-eyebrow">Community events</p>
+                    <h2>Connect Meetup</h2>
+                    <p>Link the PyData Kampala Meetup account to load upcoming group events on the public Meetups page. Access is used to read the event feed. <a href="https://www.meetup.com/api/" target="_blank" rel="noopener noreferrer">Meetup lists API access as a Meetup Pro feature.</a></p>
+                </div>
+            </header>
+
+            {% if meetup_connection %}
+            <div class="email-connection-status is-connected">
+                <span class="email-connection-icon" aria-hidden="true">✓</span>
+                <div>
+                    <strong>Meetup account connected</strong>
+                    <p>Linked {{ meetup_connection.connected_at|date:"j M Y, P" }}</p>
+                </div>
+            </div>
+            <div class="email-connection-actions">
+                <a class="portal-primary-button" href="{% url 'management_portal:meetup-connect' %}">Reconnect Meetup</a>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="disconnect_meetup">
+                    <button class="portal-secondary-button" type="submit">Disconnect Meetup</button>
+                </form>
+            </div>
+            {% else %}
+            <div class="email-connection-status is-disconnected">
+                <span class="email-connection-icon" aria-hidden="true">!</span>
+                <div>
+                    <strong>No Meetup account linked</strong>
+                    <p>Connect an OAuth app to enable the live Meetup event feed.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if meetup_oauth_configured and meetup_token_encryption_configured %}
+            {% if not meetup_connection %}
+            <a class="portal-primary-button" href="{% url 'management_portal:meetup-connect' %}">Connect Meetup</a>
+            {% endif %}
+            {% else %}
+            <section class="email-setup-panel">
+                <h3>One-time Meetup setup</h3>
+                <p>Confirm your group has API access before continuing.</p>
+                <ol>
+                    <li>Register an OAuth client in <a href="https://www.meetup.com/api/oauth/list/" target="_blank" rel="noopener noreferrer">Meetup OAuth Clients</a>.</li>
+                    <li>Set its redirect URI to this exact address:</li>
+                </ol>
+                <p><code>{{ meetup_redirect_uri }}</code></p>
+                <p>Set <code>MEETUP_OAUTH_CLIENT_ID</code> and <code>MEETUP_OAUTH_CLIENT_SECRET</code> in the private project <code>.env</code> file, then restart Django. Also configure <code>GMAIL_TOKEN_ENCRYPTION_KEY</code> to encrypt the linked token.</p>
+                {% if not meetup_token_encryption_configured %}
+                <p>The existing Fernet-key command is shown above in the Gmail setup section.</p>
+                {% endif %}
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

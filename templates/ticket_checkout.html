@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Checkout | {{ event.title }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=6">
+{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="ticket-checkout-page">
+    <section class="events-hero">
+        <div class="events-hero-inner">
+            <p class="events-kicker">PyData Kampala tickets</p>
+            <h1>Checkout</h1>
+            <p>{{ event.title }} · {{ event.start_date|date:"j F Y" }}</p>
+        </div>
+    </section>
+    <section class="ticket-checkout-layout">
+        <div class="ticket-checkout-summary">
+            <p class="events-kicker">Order summary</p>
+            <h2>Your tickets</h2>
+            {% if cart_rows %}
+            {% for row in cart_rows %}
+            <div class="checkout-cart-row">
+                <div><strong>{{ row.name }}</strong><span>Quantity: {{ row.quantity }}</span></div>
+                <strong>{{ row.currency }} {{ row.line_total|floatformat:"-2" }}</strong>
+            </div>
+            {% endfor %}
+            {% for total in totals %}
+            <div class="checkout-cart-total"><span>Total ({{ total.currency }})</span><strong>{{ total.currency }} {{ total.amount|floatformat:"-2" }}</strong></div>
+            {% endfor %}
+            {% else %}
+            <p>Your cart is empty or the selected packages are no longer available.</p>
+            {% endif %}
+            <a class="proposal-back-link" href="{{ event.get_absolute_url }}">← Back to ticket selection</a>
+        </div>
+        <div class="ticket-checkout-form">
+            {% if messages %}
+            <div class="ticket-notices" role="status">
+                {% for message in messages %}<p class="{{ message.tags }}">{{ message }}</p>{% endfor %}
+            </div>
+            {% endif %}
+            {% if is_paid %}
+            <p class="events-kicker">Payment setup</p>
+            <h2>Paid checkout is not available yet</h2>
+            <p>Card and mobile-money payments are not enabled for this event yet. Your cart is saved, and no charge or ticket confirmation has been made. Please check back or contact the event organizer.</p>
+            {% else %}
+            <p class="events-kicker">Free tickets</p>
+            <h2>Attendee details</h2>
+            {% if cart_rows %}
+            <form method="post" class="proposal-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}{% if field.field.required %} *{% endif %}
+                    {{ field }}
+                    {{ field.errors }}
+                </label>
+                {% endfor %}
+                <button type="submit" class="button button-primary">Confirm free tickets <span aria-hidden="true">↗</span></button>
+            </form>
+            {% endif %}
+            {% endif %}
+        </div>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

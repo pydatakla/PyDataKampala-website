@@ -1,27 +1,184 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}{{ page.title }} | PyData Kampala{% endblock %}
+
+{% block extra_head %}
+{% if meetup_page %}<link rel="stylesheet" href="{% static 'css/meetups.css' %}?v=1">{% endif %}
+{% if join_page %}<link rel="stylesheet" href="{% static 'css/join.css' %}?v=1">{% endif %}
+{% endblock %}
 
 {% block content %}
 {% include 'partials/site_header.html' %}
 
-<main class="content-page">
+<main class="content-page{% if built_page %} built-page{% endif %}{% if meetup_page %} meetups-page{% endif %}{% if join_page %} join-page{% endif %}"{% if built_page %} style="--builder-primary: {{ page.theme_primary }}; --builder-accent: {{ page.theme_accent }}; --builder-background: {{ page.theme_background }}"{% endif %}>
+    {% if page_preview %}
+    <div class="builder-preview-notice">
+        <strong>Page preview</strong>
+        <span>This preview is only visible to signed-in staff.</span>
+        <a href="{% url 'management_portal:page-builder-edit' page.pk %}">Back to editor</a>
+    </div>
+    {% endif %}
     <section class="page-hero">
         <div class="page-hero-inner">
             <p class="eyebrow">{{ page.eyebrow }}</p>
             <h1>{{ page.heading }}</h1>
             <p class="page-intro">{{ page.intro }}</p>
             <a class="page-home-link" href="{% url 'home' %}">PyData Kampala home <span aria-hidden="true">↗</span></a>
+            {% if meetup_page %}
+            <div class="meetup-hero-actions">
+                <a class="meetup-button meetup-button-primary" href="#upcoming-meetups">Explore upcoming meetups <span aria-hidden="true">↓</span></a>
+                <a class="meetup-button meetup-button-secondary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Visit us on Meetup <span aria-hidden="true">↗</span></a>
+            </div>
+            {% endif %}
+            {% if join_page %}
+            <div class="join-hero-actions">
+                <a class="join-button join-button-primary" href="#ways-to-join">Find your way in <span aria-hidden="true">↓</span></a>
+                <a class="join-button join-button-secondary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Join us on Meetup <span aria-hidden="true">↗</span></a>
+            </div>
+            {% endif %}
         </div>
         <div class="page-hero-mark" aria-hidden="true">Py<span>+</span></div>
     </section>
 
+    {% if join_page %}
+    <section class="join-options-section" id="ways-to-join" aria-labelledby="join-options-title">
+        <div class="join-options-inner">
+            <div class="join-options-heading">
+                <p class="eyebrow">Start where you are</p>
+                <h2 id="join-options-title">There’s more than one way to get involved.</h2>
+                <p>Come to learn, bring something to share, or help build a welcoming data community. Choose a first step that feels right for you.</p>
+            </div>
+            <div class="join-options-grid">
+                <a class="join-option-card" href="{% url 'meetups' %}">
+                    <span class="join-option-number">01 / ATTEND</span>
+                    <h3>Come to a meetup</h3>
+                    <p>Meet local data practitioners, learn something new, and join the conversation—no experience level required.</p>
+                    <span class="join-option-link">Explore upcoming meetups <span aria-hidden="true">↗</span></span>
+                </a>
+                <a class="join-option-card" href="{% url 'submit-proposal' %}">
+                    <span class="join-option-number">02 / SHARE</span>
+                    <h3>Give a talk or demo</h3>
+                    <p>Share a project, a technique, or a lesson learned. Short talks and first-time speakers are welcome.</p>
+                    <span class="join-option-link">Propose a session <span aria-hidden="true">↗</span></span>
+                </a>
+                <a class="join-option-card" href="{% url 'open-source' %}">
+                    <span class="join-option-number">03 / BUILD</span>
+                    <h3>Build in the open</h3>
+                    <p>Collaborate on open-source tools, explore local datasets, and work on challenges that matter.</p>
+                    <span class="join-option-link">Explore projects <span aria-hidden="true">↗</span></span>
+                </a>
+                <a class="join-option-card" href="{% url 'community' %}">
+                    <span class="join-option-number">04 / HELP SHAPE</span>
+                    <h3>Grow the community</h3>
+                    <p>Suggest a topic, welcome someone new, or help make a future meetup more useful and inclusive.</p>
+                    <span class="join-option-link">Meet the community <span aria-hidden="true">↗</span></span>
+                </a>
+                <a class="join-option-card" href="{% url 'volunteer' %}">
+                    <span class="join-option-number">05 / VOLUNTEER</span>
+                    <h3>Participate as a volunteer</h3>
+                    <p>Contribute your time and skills to support community meetups, outreach, events, and local projects.</p>
+                    <span class="join-option-link">Complete the volunteer form <span aria-hidden="true">↗</span></span>
+                </a>
+            </div>
+        </div>
+    </section>
+    <section class="join-welcome">
+        <div>
+            <p class="eyebrow">New here?</p>
+            <h2>Just bring your curiosity.</h2>
+            <p>You can show up, listen, ask questions, and meet people at your own pace. We’re glad you’re here.</p>
+        </div>
+        <a class="join-button join-button-primary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Find PyData Kampala on Meetup <span aria-hidden="true">↗</span></a>
+    </section>
+    {% endif %}
+
+    {% if meetup_page %}
+    <section class="meetup-events-section" id="upcoming-meetups" aria-labelledby="upcoming-meetups-title">
+        <div class="meetup-events-inner">
+            <div class="meetup-events-heading">
+                <div>
+                    <p class="eyebrow">Meet, learn, build</p>
+                    <h2 id="upcoming-meetups-title">Upcoming meetups</h2>
+                </div>
+                <a class="meetup-all-events-link" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">See all events <span aria-hidden="true">↗</span></a>
+            </div>
+            {% if meetup_events %}
+            <div class="meetup-event-grid">
+                {% for event in meetup_events %}
+                <article class="meetup-event-card">
+                    <time class="meetup-event-date" datetime="{{ event.date_time|date:'c' }}">
+                        <span>{{ event.date_time|date:"M"|upper }}</span>
+                        <strong>{{ event.date_time|date:"d" }}</strong>
+                        <span>{{ event.date_time|date:"Y" }}</span>
+                    </time>
+                    <div class="meetup-event-content">
+                        <p class="meetup-event-time">{{ event.date_time|date:"l, j F · g:i A" }}</p>
+                        <h3>{{ event.title }}</h3>
+                        {% if event.description %}<p>{{ event.description|striptags|truncatewords:34 }}</p>{% endif %}
+                        <a href="{{ event.url }}" target="_blank" rel="noopener noreferrer">Event details &amp; RSVP <span aria-hidden="true">↗</span></a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="meetup-events-empty">
+                {% if meetup_feed_status == 'not_configured' %}
+                <h3>Our live event feed is not configured yet.</h3>
+                <p>Browse the PyData Kampala Meetup group for the latest dates and RSVP details.</p>
+                {% elif meetup_feed_status == 'unavailable' %}
+                <h3>We couldn’t load events right now.</h3>
+                <p>Check the Meetup group directly for the latest dates and RSVP details.</p>
+                {% else %}
+                <h3>No upcoming events are listed right now.</h3>
+                <p>Check back soon or browse the Meetup group for updates.</p>
+                {% endif %}
+                <a class="meetup-button meetup-button-primary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Browse PyData Kampala on Meetup <span aria-hidden="true">↗</span></a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if not join_page and built_page and page.builder_layout %}
+    <section class="builder-public-components">
+        {% for component in page.builder_layout %}
+            {% if component.type == 'heading' %}
+            <h2 class="builder-component-heading">{{ component.title|default:page.heading }}</h2>
+            {% elif component.type == 'text' %}
+            <p class="builder-component-text">{{ component.text|default:page.intro }}</p>
+            {% elif component.type == 'cards' %}
+            <div class="page-card-grid">
+                {% for section in page.sections.all %}
+                <article class="page-card"><span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span><h3>{{ section.title }}</h3><p>{{ section.description }}</p></article>
+                {% endfor %}
+            </div>
+            {% elif component.type == 'callout' %}
+            <section class="page-callout"><div><p class="eyebrow">Take the next step</p><h2>{{ page.callout_heading|default:"Get involved" }}</h2></div>{% if page.action_label and page.action_route %}<a class="button button-primary" href="{% url page.action_route %}">{{ page.action_label }} <span aria-hidden="true">↗</span></a>{% endif %}</section>
+            {% elif component.type == 'form' %}
+            <a class="button button-primary" href="{% url 'join' %}">Open signup form <span aria-hidden="true">↗</span></a>
+            {% endif %}
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if not join_page %}
+    {% if not built_page or not page.builder_layout %}
     <section class="page-sections">
         <div class="page-section-heading">
             <p class="eyebrow eyebrow-blue">{{ page.section_label }}</p>
             <h2>{{ page.section_heading }}</h2>
         </div>
         <div class="page-card-grid">
+            {% if built_page %}
+            {% for section in page.sections.all %}
+                <article class="page-card">
+                    <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
+                    <h3>{{ section.title }}</h3>
+                    <p>{{ section.description }}</p>
+                </article>
+            {% endfor %}
+            {% else %}
             {% for section in page.sections %}
                 <article class="page-card">
                     <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
@@ -29,6 +186,7 @@
                     <p>{{ section.description }}</p>
                 </article>
             {% endfor %}
+            {% endif %}
         </div>
     </section>
 
@@ -37,8 +195,16 @@
             <p class="eyebrow">Take the next step</p>
             <h2>{{ page.callout_heading }}</h2>
         </div>
+        {% if meetup_page %}
+        <a class="button button-primary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Join the next meetup <span aria-hidden="true">↗</span></a>
+        {% elif join_page %}
+        <a class="button button-primary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Find us on Meetup <span aria-hidden="true">↗</span></a>
+        {% elif page.action_label and page.action_route %}
         <a class="button button-primary" href="{% url page.action_route %}">{{ page.action_label }} <span aria-hidden="true">↗</span></a>
+        {% endif %}
     </section>
+    {% endif %}
+    {% endif %}
 </main>
 
 {% include 'partials/site_footer.html' %}

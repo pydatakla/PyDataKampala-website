@@ -44,7 +44,6 @@
             <article class="community-card">
                 <div class="community-card-image">
                     <img src="{% static 'images/r-logo.png' %}" alt="R Project logo">
-                    <span class="card-index">01 / R USERS COMMUNITY</span>
                 </div>
                 <div class="community-card-content">
                     <h3>R Hangouts &amp; Community Support</h3>
@@ -55,7 +54,6 @@
             <article class="community-card">
                 <div class="community-card-image">
                     <img src="{% static 'images/meetup-icon.svg' %}" alt="Meetup calendar and people icon">
-                    <span class="card-index">02 / EXPLORE</span>
                 </div>
                 <div class="community-card-content">
                     <h3>Monthly Meetups</h3>
@@ -66,7 +64,6 @@
             <article class="community-card">
                 <div class="community-card-image">
                     <img src="{% static 'images/open-source-icon.svg' %}" alt="Open-source code collaboration icon">
-                    <span class="card-index">03 / COLLABORATE</span>
                 </div>
                 <div class="community-card-content">
                     <h3>Open-Source &amp; Local Projects</h3>
@@ -89,7 +86,7 @@
                 <div class="orbit orbit-one"></div>
                 <div class="orbit orbit-two"></div>
                 <div class="orbit orbit-three"></div>
-                <span class="orbit-center">Py<br>Data</span>
+                <img class="orbit-center" src="{% static 'images/pydata.png' %}" alt="PyData Kampala logo">
                 <span class="orbit-label orbit-label-one">LEARN</span>
                 <span class="orbit-label orbit-label-two">SHARE</span>
                 <span class="orbit-label orbit-label-three">BUILD</span>
@@ -97,20 +94,38 @@
         </div>
     </section>
 
-    <section id="resources" class="explore-section section-wrap">
-        <div class="explore-heading">
+    <section id="upcoming-events" class="explore-section section-wrap scroll-reveal-section">
+        <div class="explore-heading scroll-reveal" data-reveal-direction="left">
             <div>
-                <p class="eyebrow eyebrow-blue">Explore the ecosystem</p>
-                <h2>Tools are better<br>when knowledge is shared.</h2>
+                <p class="eyebrow eyebrow-blue">Meet, learn, contribute</p>
+                <h2>Upcoming<br>community events.</h2>
             </div>
-            <p>PyData is for people working across the data journey—from first steps in Python to research, engineering, and open-source collaboration.</p>
+            <p>Join a meetup, workshop, or hangout and connect with people working across Python, data, and open source.</p>
         </div>
         <div class="topic-list">
-            <div><span>01</span><strong>Python</strong><small>Learn by doing</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
-            <div><span>02</span><strong>Data science</strong><small>Ask better questions</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
-            <div><span>03</span><strong>Open source</strong><small>Build in the open</small><span class="topic-arrow" aria-hidden="true">↗</span></div>
+            {% if featured_event %}
+            <a class="featured-event-row" href="{{ featured_event.get_absolute_url }}">
+                <span class="topic-date">{{ featured_event.start_date|date:"d M" }}</span>
+                <strong>{{ featured_event.title }}</strong>
+                <small>{% if featured_event.location %}{{ featured_event.location }}{% else %}Featured community event{% endif %}</small>
+                <span class="topic-arrow" aria-hidden="true">↗</span>
+            </a>
+            {% endif %}
+            {% for event in upcoming_events %}
+            <a href="{{ event.get_absolute_url }}">
+                <span class="topic-date">{{ event.start_date|date:"d M" }}</span>
+                <strong>{{ event.title }}</strong>
+                <small>{% if event.location %}{{ event.location }}{% else %}Community event{% endif %}</small>
+                <span class="topic-arrow" aria-hidden="true">↗</span>
+            </a>
+            {% empty %}
+            <div class="topic-empty">
+                <strong>No upcoming events listed yet.</strong>
+                <small>Check back soon for the next PyData Kampala meetup.</small>
+            </div>
+            {% endfor %}
         </div>
-        <a class="page-home-link explore-link" href="{% url 'resources' %}">Explore PyData <span aria-hidden="true">↗</span></a>
+        <a class="page-home-link explore-link" href="{% url 'events' %}">Explore all events <span aria-hidden="true">↗</span></a>
     </section>
 
     <section id="join" class="join-section">

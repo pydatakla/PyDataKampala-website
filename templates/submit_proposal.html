@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Submit a Proposal | PyData Kampala{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=4">
+{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="proposal-submit-page">
+    <section class="events-hero">
+        <div class="events-hero-inner">
+            <p class="events-kicker">Call for proposals</p>
+            <h1>Submit a Proposal</h1>
+            <p>Tell us what you would like to share with the PyData Kampala community.</p>
+        </div>
+        <div class="events-hero-mark" aria-hidden="true">+</div>
+    </section>
+
+    <section class="proposal-submit-layout">
+        <div class="proposal-form-panel">
+            <p class="events-kicker">Submission form</p>
+            <h2>Send us your proposal</h2>
+            {% if submitted %}
+            <div class="proposal-success" role="status">
+                <strong>Proposal submitted</strong>
+                <span>Thank you. The PyData Kampala team will review your submission.</span>
+            </div>
+            {% endif %}
+            <form method="post" class="proposal-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}{% if field.field.required %} *{% endif %}
+                    {{ field }}
+                    {{ field.errors }}
+                </label>
+                {% endfor %}
+                <div class="proposal-form-actions">
+                    <button type="submit" class="button button-primary">Submit proposal <span aria-hidden="true">↗</span></button>
+                    <a class="proposal-back-link" href="{% url 'call-for-proposals' %}">View proposal calls</a>
+                </div>
+            </form>
+        </div>
+
+        <aside class="proposal-submit-guide">
+            <p class="events-kicker">Before you submit</p>
+            <h2>What we welcome</h2>
+            <ul>
+                <li>Technical talks and case studies</li>
+                <li>Hands-on workshops</li>
+                <li>Product or project demonstrations</li>
+                <li>Panels and community discussions</li>
+            </ul>
+            <div>
+                <strong>Open calls</strong>
+                {% if open_calls %}
+                {% for event in open_calls %}
+                <a href="?event={{ event.pk }}">{{ event.title }}{% if event.proposal_deadline %}<span>Deadline {{ event.proposal_deadline|date:"j M Y" }}</span>{% endif %}</a>
+                {% endfor %}
+                {% else %}
+                <p>No open calls are currently available.</p>
+                {% endif %}
+            </div>
+        </aside>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

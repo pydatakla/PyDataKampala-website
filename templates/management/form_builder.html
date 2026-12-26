@@ -1,0 +1,235 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if website_form %}Edit form{% else %}Add form{% endif %} | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:website-builder' %}">Website Builder</a><span>/</span><span>{% if website_form %}Edit form{% else %}Add form{% endif %}</span>{% endblock %}
+{% block content_title %}<h1>{% if website_form %}Edit form{% else %}Add form{% endif %}</h1>{% endblock %}
+{% block content %}
+<form method="post" class="portal-form-page">
+{% csrf_token %}
+<div class="portal-form-layout">
+    <div class="portal-form-fields">
+        <fieldset class="portal-fieldset"><legend>Form components</legend>
+            <div class="builder-component-palette" id="form-component-palette">
+                <button type="button" draggable="true" data-component="text">Text field</button>
+                <button type="button" draggable="true" data-component="email">Email field</button>
+                <button type="button" draggable="true" data-component="textarea">Text area</button>
+                <button type="button" draggable="true" data-component="select">Dropdown</button>
+                <button type="button" draggable="true" data-component="checkbox">Checkbox</button>
+                <button type="button" draggable="true" data-component="submit">Submit button</button>
+            </div>
+            <div class="builder-drop-canvas" id="form-builder-canvas" aria-label="Form component canvas"></div>
+            <input type="hidden" name="builder_layout" id="form-builder-layout" value="">
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Theme colors</legend>
+            <div class="builder-color-controls">
+                <label>Primary <input type="color" name="theme_primary" value="{{ website_form.theme_primary|default:'#1677b9' }}"></label>
+                <label>Accent <input type="color" name="theme_accent" value="{{ website_form.theme_accent|default:'#f59e0b' }}"></label>
+                <label>Background <input type="color" name="theme_background" value="{{ website_form.theme_background|default:'#ffffff' }}"></label>
+            </div>
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Form details</legend>
+            <label>Title <input name="title" value="{{ website_form.title|default:'' }}" required></label>
+            <label>URL slug <input name="slug" value="{{ website_form.slug|default:'' }}" required></label>
+            <label>Description <textarea name="description" rows="3">{{ website_form.description|default:'' }}</textarea></label>
+            <label>Submit label <input name="submit_label" value="{{ website_form.submit_label|default:'Submit' }}"></label>
+            <label>Success message <input name="success_message" value="{{ website_form.success_message|default:'Thank you. Your response has been submitted.' }}"></label>
+            <label><input type="checkbox" name="is_published" {% if website_form.is_published %}checked{% endif %}> Published</label>
+        </fieldset>
+        <fieldset class="portal-fieldset"><legend>Fields</legend>
+            <div id="form-fields">
+                {% if website_form %}
+                    {% for field in website_form.fields.all %}
+                    <div class="builder-repeat-row form-field-row">
+                        <input name="field_label" value="{{ field.label }}" placeholder="Field label">
+                        <select name="field_type">
+                            {% for value,label in website_form.fields.model.FIELD_TYPE_CHOICES %}
+                            <option value="{{ value }}" {% if field.field_type == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <input name="field_placeholder" value="{{ field.placeholder }}" placeholder="Placeholder">
+                        <textarea name="field_choices" rows="2" placeholder="Dropdown choices, one per line">{{ field.choices }}</textarea>
+                        <label><input type="checkbox" name="field_required" value="{{ forloop.counter0 }}" {% if field.required %}checked{% endif %}> Required</label>
+                        <button type="button" class="builder-remove">Remove</button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="builder-repeat-row form-field-row">
+                        <input name="field_label" placeholder="Field label">
+                        <select name="field_type"><option value="text">Text</option><option value="email">Email</option><option value="phone">Phone</option><option value="number">Number</option><option value="textarea">Text area</option><option value="select">Dropdown</option><option value="checkbox">Checkbox</option></select>
+                        <input name="field_placeholder" placeholder="Placeholder">
+                        <textarea name="field_choices" rows="2" placeholder="Dropdown choices, one per line"></textarea>
+                        <label><input type="checkbox" name="field_required" value="0" checked> Required</label>
+                        <button type="button" class="builder-remove">Remove</button>
+                    </div>
+                {% endif %}
+            </div>
+            <button type="button" id="add-form-field" class="portal-user-add-button">＋ Add field</button>
+        </fieldset>
+    </div>
+    <aside class="portal-form-sidebar">
+        <h2>Live form preview</h2>
+        <div id="form-live-preview" class="form-live-preview">
+            <h3 id="form-preview-title">{{ website_form.title|default:"Your form title" }}</h3>
+            <p id="form-preview-description">{{ website_form.description|default:"Add a description for your form." }}</p>
+            <div id="form-preview-fields"></div>
+            <button type="button" class="form-live-preview-submit" id="form-preview-submit" disabled>{{ website_form.submit_label|default:"Submit" }}</button>
+        </div>
+        {% if website_form %}
+        <div class="form-builder-sidebar-actions">
+            <a class="portal-primary-button" href="{% url 'management_portal:form-preview' website_form.pk %}" target="_blank" rel="noopener noreferrer">Preview saved form</a>
+            <a class="portal-secondary-button" href="{% url 'management_portal:form-submissions' website_form.pk %}">View responses ({{ website_form.submissions.count }})</a>
+        </div>
+        {% else %}
+        <p class="form-preview-help">Save the form to open its staff-only preview and response list.</p>
+        {% endif %}
+    </aside>
+</div>
+<div class="portal-submit-row">
+    <a href="{% url 'management_portal:website-builder' %}" class="portal-clear-button">Cancel</a>
+    <button type="submit" class="portal-primary-button">Save form</button>
+</div>
+</form>
+<script>
+const initialFormLayout = {{ builder_layout_json|safe }};
+const formCanvas = document.getElementById('form-builder-canvas');
+const formLayoutInput = document.getElementById('form-builder-layout');
+const formEditor = document.querySelector('.portal-form-page');
+let formLayout = Array.isArray(initialFormLayout) ? initialFormLayout : [{type:'form'}];
+
+function syncFormFieldIndexes() {
+    document.querySelectorAll('#form-fields .form-field-row').forEach(function (row, index) {
+        const required = row.querySelector('input[name="field_required"]');
+        if (required) required.value = String(index);
+    });
+}
+
+function renderFormCanvas() {
+    formCanvas.innerHTML = '';
+    formLayout.forEach(function (component, index) {
+        const item = document.createElement('div');
+        item.className = 'builder-canvas-component';
+        item.draggable = true;
+        item.dataset.index = index;
+        item.innerHTML = '<span class="builder-drag-handle">⋮⋮</span><strong>' + component.type + '</strong><button type="button" class="builder-component-remove" aria-label="Remove component">×</button>';
+        formCanvas.appendChild(item);
+    });
+    formLayoutInput.value = JSON.stringify(formLayout);
+}
+
+function renderFormPreview() {
+    const preview = document.getElementById('form-live-preview');
+    const previewFields = document.getElementById('form-preview-fields');
+    const title = document.querySelector('[name="title"]').value.trim();
+    const description = document.querySelector('[name="description"]').value.trim();
+    const primary = document.querySelector('[name="theme_primary"]').value;
+    const accent = document.querySelector('[name="theme_accent"]').value;
+    const background = document.querySelector('[name="theme_background"]').value;
+    const submitLabel = document.querySelector('[name="submit_label"]').value.trim();
+
+    preview.style.setProperty('--form-preview-primary', primary);
+    preview.style.setProperty('--form-preview-accent', accent);
+    preview.style.setProperty('--form-preview-background', background);
+    document.getElementById('form-preview-title').textContent = title || 'Your form title';
+    document.getElementById('form-preview-description').textContent = description || 'Add a description for your form.';
+    document.getElementById('form-preview-submit').textContent = submitLabel || 'Submit';
+    previewFields.replaceChildren();
+
+    document.querySelectorAll('#form-fields .form-field-row').forEach(function (row) {
+        const labelValue = row.querySelector('[name="field_label"]').value.trim();
+        if (!labelValue) return;
+
+        const type = row.querySelector('[name="field_type"]').value;
+        const placeholder = row.querySelector('[name="field_placeholder"]').value;
+        const choices = row.querySelector('[name="field_choices"]').value;
+        const required = row.querySelector('[name="field_required"]').checked;
+        const label = document.createElement('label');
+        label.className = 'form-live-preview-field';
+        const labelText = document.createElement('span');
+        labelText.textContent = labelValue + (required ? ' *' : '');
+        label.appendChild(labelText);
+
+        let control;
+        if (type === 'textarea') {
+            control = document.createElement('textarea');
+            control.rows = 3;
+        } else if (type === 'select') {
+            control = document.createElement('select');
+            const prompt = document.createElement('option');
+            prompt.value = '';
+            prompt.textContent = 'Choose an option';
+            control.appendChild(prompt);
+            choices.split(/\r?\n/).map(function (choice) { return choice.trim(); }).filter(Boolean).forEach(function (choice) {
+                const option = document.createElement('option');
+                option.value = choice;
+                option.textContent = choice;
+                control.appendChild(option);
+            });
+        } else {
+            control = document.createElement('input');
+            control.type = type === 'phone' ? 'tel' : type;
+        }
+        control.disabled = true;
+        control.placeholder = placeholder;
+        if (required && type !== 'checkbox') control.required = true;
+        if (type === 'checkbox') {
+            control.type = 'checkbox';
+            control.checked = false;
+        }
+        label.appendChild(control);
+        previewFields.appendChild(label);
+    });
+}
+
+document.querySelectorAll('#form-component-palette [data-component]').forEach(function (button) {
+    button.addEventListener('dragstart', function (event) { event.dataTransfer.setData('text/component', button.dataset.component); });
+    button.addEventListener('click', function () { formLayout.push({type: button.dataset.component}); renderFormCanvas(); });
+});
+formCanvas.addEventListener('dragover', function (event) { event.preventDefault(); });
+formCanvas.addEventListener('drop', function (event) {
+    event.preventDefault();
+    const type = event.dataTransfer.getData('text/component');
+    const fromIndex = event.dataTransfer.getData('text/index');
+    if (type) formLayout.push({type:type});
+    else if (fromIndex !== '') {
+        const target = event.target.closest('.builder-canvas-component');
+        if (target) {
+            const moved = formLayout.splice(Number(fromIndex), 1)[0];
+            formLayout.splice(Number(target.dataset.index), 0, moved);
+        }
+    }
+    renderFormCanvas();
+});
+formCanvas.addEventListener('dragstart', function (event) {
+    const item = event.target.closest('.builder-canvas-component');
+    if (item) event.dataTransfer.setData('text/index', item.dataset.index);
+});
+formCanvas.addEventListener('click', function (event) {
+    if (event.target.classList.contains('builder-component-remove')) {
+        formLayout.splice(Number(event.target.closest('.builder-canvas-component').dataset.index), 1);
+        renderFormCanvas();
+    }
+});
+renderFormCanvas();
+
+document.getElementById('add-form-field')?.addEventListener('click', function () {
+    const container = document.getElementById('form-fields');
+    const row = document.createElement('div');
+    const position = container.querySelectorAll('.form-field-row').length;
+    row.className = 'builder-repeat-row form-field-row';
+    row.innerHTML = '<input name="field_label" placeholder="Field label"><select name="field_type"><option value="text">Text</option><option value="email">Email</option><option value="phone">Phone</option><option value="number">Number</option><option value="textarea">Text area</option><option value="select">Dropdown</option><option value="checkbox">Checkbox</option></select><input name="field_placeholder" placeholder="Placeholder"><textarea name="field_choices" rows="2" placeholder="Dropdown choices, one per line"></textarea><label><input type="checkbox" name="field_required" value="' + position + '" checked> Required</label><button type="button" class="builder-remove">Remove</button>';
+    container.appendChild(row);
+    syncFormFieldIndexes();
+    renderFormPreview();
+});
+document.getElementById('form-fields')?.addEventListener('click', function (event) {
+    if (event.target.classList.contains('builder-remove')) {
+        event.target.closest('.form-field-row').remove();
+        syncFormFieldIndexes();
+        renderFormPreview();
+    }
+});
+formEditor.addEventListener('input', renderFormPreview);
+formEditor.addEventListener('change', renderFormPreview);
+formEditor.addEventListener('submit', syncFormFieldIndexes);
+renderFormPreview();
+</script>
+{% endblock %}

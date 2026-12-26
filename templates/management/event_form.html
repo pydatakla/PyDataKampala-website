@@ -13,9 +13,65 @@
         {{ field.errors }}
     </label>
     {% endfor %}
+    <fieldset class="management-ticket-packages">
+        <legend>Ticket packages</legend>
+        <p>Use one package for a free event or add multiple packages for paid ticket options.</p>
+        <div id="ticket-package-rows">
+            {% for package in ticket_packages %}
+            <div class="ticket-package-row">
+                <input type="hidden" name="package_id" value="{{ package.pk }}">
+                <label>Name<input type="text" name="package_name" value="{{ package.name }}" required></label>
+                <label>Description<input type="text" name="package_description" value="{{ package.description }}"></label>
+                <label>Price<input type="number" name="package_price" value="{{ package.price }}" min="0" step="0.01"></label>
+                <label>Currency<input type="text" name="package_currency" value="{{ package.currency }}" maxlength="10"></label>
+                <label>Quantity<input type="number" name="package_quantity" value="{{ package.quantity_available|default:'' }}" min="1"></label>
+                <label class="ticket-package-active"><input type="checkbox" name="package_active" value="{{ forloop.counter0 }}" {% if package.is_active %}checked{% endif %}> Active</label>
+                <button type="button" class="ticket-package-remove" aria-label="Remove ticket package">Remove</button>
+            </div>
+            {% endfor %}
+        </div>
+        <button type="button" id="add-ticket-package" class="management-secondary-button">＋ Add ticket package</button>
+    </fieldset>
     <div class="management-form-actions">
         <button type="submit" class="portal-primary-button">Save event</button>
         <a class="management-secondary-button" href="{% url 'management_portal:events' %}">Cancel</a>
     </div>
 </form>
+<script>
+(function () {
+    const rows = document.getElementById('ticket-package-rows');
+    const addButton = document.getElementById('add-ticket-package');
+
+    function refreshActiveIndexes() {
+        rows.querySelectorAll('.ticket-package-row').forEach(function (row, index) {
+            const checkbox = row.querySelector('input[name="package_active"]');
+            checkbox.value = String(index);
+        });
+    }
+
+    addButton?.addEventListener('click', function () {
+        const row = document.createElement('div');
+        row.className = 'ticket-package-row';
+        row.innerHTML = `
+            <input type="hidden" name="package_id" value="">
+            <label>Name<input type="text" name="package_name" required></label>
+            <label>Description<input type="text" name="package_description"></label>
+            <label>Price<input type="number" name="package_price" value="0" min="0" step="0.01"></label>
+            <label>Currency<input type="text" name="package_currency" value="UGX" maxlength="10"></label>
+            <label>Quantity<input type="number" name="package_quantity" min="1"></label>
+            <label class="ticket-package-active"><input type="checkbox" name="package_active" checked> Active</label>
+            <button type="button" class="ticket-package-remove" aria-label="Remove ticket package">Remove</button>`;
+        rows.appendChild(row);
+        refreshActiveIndexes();
+    });
+
+    rows?.addEventListener('click', function (event) {
+        if (event.target.classList.contains('ticket-package-remove')) {
+            event.target.closest('.ticket-package-row').remove();
+            refreshActiveIndexes();
+        }
+    });
+    refreshActiveIndexes();
+}());
+</script>
 {% endblock %}

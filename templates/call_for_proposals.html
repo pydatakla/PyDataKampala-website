@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Call for Proposals | PyData Kampala{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=3">
+{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="proposal-page">
+    <section class="events-hero">
+        <div class="events-hero-inner">
+            <p class="events-kicker">PyData Kampala</p>
+            <h1>Call for Proposals</h1>
+            <p>Share a talk, workshop, demo, panel, or community project with our data community.</p>
+        </div>
+        <div class="events-hero-mark" aria-hidden="true">+</div>
+    </section>
+
+    <section class="proposal-layout">
+        <div class="proposal-main">
+            <div class="proposal-section-heading">
+                <div>
+                    <p class="events-kicker">Open calls</p>
+                    <h2>Upcoming proposal deadlines</h2>
+                </div>
+                {% if user.is_staff %}
+                <a class="proposal-admin-link" href="{% url 'management_portal:event-add' %}?call_for_proposals=1">＋ Add event proposal call</a>
+                {% endif %}
+            </div>
+
+            {% if open_calls %}
+            <div class="proposal-call-list">
+                {% for event in open_calls %}
+                <article class="proposal-call-card">
+                    <div class="proposal-call-date">
+                        {% if event.proposal_deadline %}
+                        <span>Deadline</span>
+                        <strong>{{ event.proposal_deadline|date:"d" }}</strong>
+                        <small>{{ event.proposal_deadline|date:"M Y"|upper }}</small>
+                        {% else %}
+                        <span>Deadline</span>
+                        <strong>Open</strong>
+                        {% endif %}
+                    </div>
+                    <div class="proposal-call-copy">
+                        <p class="event-category">{{ event.category|default:"Community event" }}</p>
+                        <h3>{{ event.title }}</h3>
+                        {% if event.proposal_description %}<p>{{ event.proposal_description }}</p>{% else %}<p>Submit a practical or community-focused contribution.</p>{% endif %}
+                        <div class="proposal-call-actions">
+                            <a href="{% url 'submit-proposal' %}?event={{ event.pk }}">Submit proposal <span aria-hidden="true">↗</span></a>
+                            {% if event.proposal_url %}
+                            <a href="{{ event.proposal_url }}" target="_blank" rel="noopener noreferrer">External proposal form <span aria-hidden="true">↗</span></a>
+                            {% endif %}
+                            <a href="{{ event.get_absolute_url }}">View event</a>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="events-empty">
+                <h3>No open calls right now</h3>
+                <p>Check back for upcoming talk, workshop, and project opportunities.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <aside class="proposal-calendar-panel">
+            <div class="proposal-calendar-heading">
+                <a href="?year={{ previous_year }}&amp;month={{ previous_month }}&amp;{% if request.GET.event %}event={{ request.GET.event }}{% endif %}" aria-label="Previous month">←</a>
+                <h2>{{ month_name }}</h2>
+                <a href="?year={{ next_year }}&amp;month={{ next_month }}&amp;{% if request.GET.event %}event={{ request.GET.event }}{% endif %}" aria-label="Next month">→</a>
+            </div>
+            <div class="proposal-calendar" aria-label="Proposal deadline calendar">
+                <div class="proposal-calendar-weekdays">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+                <div class="proposal-calendar-grid">
+                    {% for cell in calendar_cells %}
+                        {% if cell %}
+                            <div class="proposal-calendar-day{% if cell.deadline %} has-deadline{% endif %}">
+                                <span>{{ cell.day }}</span>
+                                {% if cell.deadline %}<a href="{{ cell.deadline.get_absolute_url }}" title="{{ cell.deadline.title }}">Deadline</a>{% endif %}
+                            </div>
+                        {% else %}
+                            <div class="proposal-calendar-day is-empty"></div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

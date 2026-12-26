@@ -4,7 +4,7 @@
 {% block title %}{{ event.title }} | PyData Kampala{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/events.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=6">
 {% endblock %}
 
 {% block content %}
@@ -16,9 +16,16 @@
             <p class="events-kicker">{{ event.category|default:"Community event" }}</p>
             <h1>{{ event.title }}</h1>
             <div class="event-detail-meta">
+                <span>{{ event.get_event_type_display }}</span>
                 <span>{{ event.start_date|date:"l, j M Y" }}</span>
                 {% if event.start_time %}<span>{{ event.start_time|time:"P" }}</span>{% endif %}
-                {% if event.location %}<span>{{ event.location }}</span>{% endif %}
+                {% if event.location and event.event_type != 'online' %}<span>{{ event.location }}</span>{% endif %}
+                {% if map_link %}
+                <a href="{{ map_link }}" target="_blank" rel="noopener noreferrer" class="event-map-link">View map pin <span aria-hidden="true">↗</span></a>
+                {% endif %}
+                {% if event.online_meeting_url %}
+                <a href="{{ event.online_meeting_url }}" target="_blank" rel="noopener noreferrer" class="event-map-link">Join online <span aria-hidden="true">↗</span></a>
+                {% endif %}
             </div>
         </div>
         <div class="event-detail-hero-mark" aria-hidden="true">Py</div>
@@ -47,56 +54,171 @@
         </div>
         <aside class="event-rsvp-panel">
             <p class="events-kicker">Join us</p>
-            <h2>Reserve your place</h2>
-            <form method="post" class="rsvp-form">
-                {% csrf_token %}
-                {{ form.non_field_errors }}
-                <label for="{{ form.full_name.id_for_label }}">Name</label>
-                {{ form.full_name }}
-                {{ form.full_name.errors }}
-                <label for="{{ form.email.id_for_label }}">Email</label>
-                {{ form.email }}
-                {{ form.email.errors }}
-                <label for="{{ form.organization.id_for_label }}">Organization</label>
-                {{ form.organization }}
-                {{ form.organization.errors }}
-                <label for="{{ form.message.id_for_label }}">Message <span>(optional)</span></label>
-                {{ form.message }}
-                {{ form.message.errors }}
-                <button type="submit" class="button button-primary">Submit RSVP <span aria-hidden="true">↗</span></button>
-            </form>
+            <h2>Choose your tickets</h2>
+            {% if messages %}
+            <div class="ticket-notices" role="status">
+                {% for message in messages %}<p class="{{ message.tags }}">{{ message }}</p>{% endfor %}
+            </div>
+            {% endif %}
+            <div class="event-ticket-packages">
+                {% for package_row in packages %}
+                {% with package=package_row.package %}
+                <article class="event-ticket-package">
+                    <div class="event-ticket-package-heading">
+                        <strong>{{ package.name }}</strong>
+                        <span>{{ package.currency }} {{ package.price|floatformat:"-2" }}</span>
+                    </div>
+                    {% if package.description %}<p>{{ package.description }}</p>{% endif %}
+                    {% if package_row.available is not None %}
+                    <small>{% if package_row.available %}{{ package_row.available }} tickets remaining{% else %}Sold out{% endif %}</small>
+                    {% endif %}
+                    {% if package_row.available != 0 %}
+                    <form method="post" action="{% url 'add-ticket-to-cart' event.slug %}" class="ticket-add-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="ticket_package" value="{{ package.pk }}">
+                        <label>Quantity
+                            <input type="number" name="quantity" value="1" min="1" max="10" aria-label="Quantity for {{ package.name }}">
+                        </label>
+                        <button type="submit" class="button button-primary">Add to cart</button>
+                    </form>
+                    {% endif %}
+                </article>
+                {% endwith %}
+                {% empty %}
+                {% if event.ticket_type == 'free' %}
+                <article class="event-ticket-package">
+                    <div class="event-ticket-package-heading"><strong>Free admission</strong><span>Free</span></div>
+                    <p>Reserve your place at no cost.</p>
+                    <form method="post" action="{% url 'add-ticket-to-cart' event.slug %}" class="ticket-add-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="ticket_package" value="free">
+                        <label>Quantity
+                            <input type="number" name="quantity" value="1" min="1" max="10" aria-label="Ticket quantity">
+                        </label>
+                        <button type="submit" class="button button-primary">Add to cart</button>
+                    </form>
+                </article>
+                {% else %}
+                <p class="ticket-checkout-notice">Ticket packages are not available right now.</p>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            {% if cart_rows %}
+            <button type="button" class="event-cart-open" id="open-ticket-cart">
+                Your cart <span>{{ cart_quantity }} ticket{{ cart_quantity|pluralize }}</span>
+            </button>
+            {% endif %}
         </aside>
     </section>
+    {% if event.call_for_proposals %}
+    <section class="event-proposals-section" aria-labelledby="event-proposals-title">
+        <div class="event-proposals-inner">
+            <div>
+                <p class="events-kicker">Call for proposals</p>
+                <h2 id="event-proposals-title">Share a talk, workshop, or project idea</h2>
+                {% if event.proposal_description %}
+                <p>{{ event.proposal_description }}</p>
+                {% else %}
+                <p>We welcome practical, beginner-friendly, and research-led contributions from the community.</p>
+                {% endif %}
+            </div>
+            <div class="event-proposals-action">
+                {% if event.proposal_deadline %}
+                <span>Proposal deadline: {{ event.proposal_deadline|date:"j F Y" }}</span>
+                {% endif %}
+                {% if event.proposal_url %}
+                <a class="button button-primary" href="{{ event.proposal_url }}" target="_blank" rel="noopener noreferrer">Submit a proposal <span aria-hidden="true">↗</span></a>
+                {% else %}
+                <a class="button button-primary" href="{% url 'submit-proposal' %}?event={{ event.pk }}">Submit a proposal <span aria-hidden="true">↗</span></a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
 </main>
-{% if ticket %}
+<div class="ticket-cart-modal{% if show_cart_modal and cart_rows %} is-open{% endif %}" id="ticket-cart-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-cart-title" aria-hidden="{% if show_cart_modal and cart_rows %}false{% else %}true{% endif %}">
+    <div class="ticket-cart-modal-panel">
+        <button type="button" class="ticket-cart-modal-close" id="close-ticket-cart" aria-label="Close cart">×</button>
+        {% if show_cart_modal %}
+        <p class="events-kicker">Tickets added to your cart</p>
+        {% else %}
+        <p class="events-kicker">Your selection</p>
+        {% endif %}
+        <h2 id="ticket-cart-title">Your cart</h2>
+        {% if cart_rows %}
+        <div class="ticket-cart-modal-items">
+            {% for row in cart_rows %}
+            <div class="ticket-cart-modal-row">
+                <div>
+                    <strong>{{ row.name }}</strong>
+                    <span>{{ row.quantity }} × {{ row.currency }} {{ row.price|floatformat:"-2" }}</span>
+                </div>
+                <form method="post" action="{% url 'remove-ticket-from-cart' event.slug %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="package_key" value="{{ row.key }}">
+                    <button type="submit" aria-label="Remove {{ row.name }} from cart">Remove</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        <a class="button button-primary ticket-cart-modal-checkout" href="{% url 'ticket-checkout' event.slug %}">Proceed to checkout <span aria-hidden="true">→</span></a>
+        {% else %}
+        <p>Your cart is empty. Choose a ticket package to begin.</p>
+        {% endif %}
+    </div>
+</div>
+<script>
+(function () {
+    const modal = document.getElementById('ticket-cart-modal');
+    const openButton = document.getElementById('open-ticket-cart');
+    const closeButton = document.getElementById('close-ticket-cart');
+    if (!modal) return;
+
+    function setOpen(isOpen) {
+        modal.classList.toggle('is-open', isOpen);
+        modal.setAttribute('aria-hidden', String(!isOpen));
+    }
+
+    openButton?.addEventListener('click', function () { setOpen(true); });
+    closeButton?.addEventListener('click', function () { setOpen(false); });
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') setOpen(false);
+    });
+}());
+</script>
+{% if tickets %}
 <div class="ticket-modal-backdrop" id="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
     <div class="ticket-modal" id="printable-ticket">
         <button type="button" class="ticket-modal-close" id="ticket-modal-close" aria-label="Close ticket">×</button>
         <p class="events-kicker">RSVP confirmed</p>
         <h2 id="ticket-modal-title">You’re on the list!</h2>
         <p class="ticket-confirmation">Your RSVP has been submitted.</p>
-        {% if ticket.email_sent %}
-        <p class="ticket-email-status">Ticket emailed to <strong>{{ ticket.email }}</strong></p>
+        {% if tickets.email_sent %}
+        <p class="ticket-email-status">Tickets emailed to <strong>{{ tickets.tickets.0.email }}</strong></p>
         {% else %}
         <p class="ticket-email-status">Print this ticket for your records.</p>
         {% endif %}
         <div class="ticket-pass">
             <div class="ticket-pass-main">
                 <span>PyData Kampala</span>
-                <h3>{{ ticket.event_title }}</h3>
-                <p>{{ ticket.date }}{% if ticket.time %} · {{ ticket.time }}{% endif %}</p>
-                {% if ticket.location %}<p>{{ ticket.location }}</p>{% endif %}
+                <h3>{{ tickets.event_title }}</h3>
+                <p>{{ tickets.date }}{% if tickets.time %} · {{ tickets.time }}{% endif %}</p>
+                {% if tickets.location %}<p>{{ tickets.location }}</p>{% endif %}
             </div>
             <div class="ticket-pass-side">
                 <span>Admit</span>
-                <strong>1</strong>
-                <small>{{ ticket.code }}</small>
+                <strong>{{ tickets.tickets|length }}</strong>
+                <small>{{ tickets.tickets.0.code }}</small>
             </div>
         </div>
         <dl class="ticket-details">
-            <div><dt>Attendee</dt><dd>{{ ticket.name }}</dd></div>
-            <div><dt>Email</dt><dd>{{ ticket.email }}</dd></div>
-            <div><dt>Ticket ID</dt><dd>{{ ticket.code }}</dd></div>
+            {% for ticket in tickets.tickets %}
+            <div><dt>{{ ticket.package }}</dt><dd>{{ ticket.name }} · {{ ticket.code }}</dd></div>
+            {% endfor %}
         </dl>
         <div class="ticket-modal-actions">
             <button type="button" class="ticket-print-button" id="ticket-print">Print ticket <span aria-hidden="true">↗</span></button>

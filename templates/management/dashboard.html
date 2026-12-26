@@ -6,12 +6,21 @@
 <nav class="management-secondary-nav" aria-label="Event management">
     <div class="management-secondary-tabs">
         <a class="active" href="{% url 'management_portal:dashboard' %}">Upcoming events</a>
+        {% if user.is_superuser %}
         <a href="{% url 'admin:website_rsvp_changelist' %}">RSVPs</a>
+        {% endif %}
+        {% if can_manage_events %}
         <a href="{% url 'management_portal:attendance' %}">Attendance</a>
+        {% endif %}
+        {% if can_manage_volunteers %}
+        <a href="{% url 'management_portal:volunteers' %}">Volunteer applications</a>
+        {% endif %}
     </div>
     <div class="management-secondary-actions">
         <a class="management-secondary-button" href="{% url 'management_portal:events' %}">View all events</a>
+        {% if can_manage_events %}
         <a class="portal-primary-button" href="{% url 'management_portal:event-add' %}">＋ New event</a>
+        {% endif %}
     </div>
 </nav>
 {% endblock %}
@@ -26,7 +35,9 @@
                     <th><a href="?sort={% if sort == 'title' %}-title{% else %}title{% endif %}&amp;page_size={{ page_size }}">Event</a></th>
                     <th><a href="?sort={% if sort == 'start_date' %}-start_date{% else %}start_date{% endif %}&amp;page_size={{ page_size }}">Date</a></th>
                     <th><a href="?sort={% if sort == 'location' %}-location{% else %}location{% endif %}&amp;page_size={{ page_size }}">Location</a></th>
+                    {% if can_manage_events %}
                     <th><a href="?sort={% if sort == 'rsvps' %}-rsvps{% else %}rsvps{% endif %}&amp;page_size={{ page_size }}">RSVPs</a></th>
+                    {% endif %}
                     <th></th>
                 </tr></thead>
                 <tbody>
@@ -35,14 +46,24 @@
                     <td><strong>{{ event.title }}</strong><small>{{ event.category }}</small></td>
                     <td>{{ event.start_date|date:"j M Y" }}{% if event.start_time %}<small>{{ event.start_time|time:"P" }}</small>{% endif %}</td>
                     <td>{{ event.location|default:"Not set" }}</td>
+                    {% if can_manage_events %}
                     <td>{{ event.rsvps.count }}</td>
-                    <td><a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a></td>
+                    {% endif %}
+                    <td>
+                        {% if can_manage_events %}
+                        <a class="portal-row-action" href="{% url 'management_portal:event-attendance' event.pk %}">Attendance</a>
+                        <a class="portal-row-action" href="{% url 'management_portal:event-tickets' event.pk %}">Tickets</a>
+                        <a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a>
+                        {% else %}
+                        <a class="portal-row-action" href="{% url 'event-detail' event.slug %}">View event</a>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
                 </tbody>
             </table>
             {% else %}
-            <div class="portal-empty"><strong>No upcoming events</strong><span>Create a published event to get started.</span></div>
+            <div class="portal-empty"><strong>No upcoming events</strong><span>{% if can_manage_events %}Create a published event to get started.{% else %}There are no published upcoming events right now.{% endif %}</span></div>
             {% endif %}
             <div class="management-table-footer">
                 <span>Showing {{ upcoming_events.start_index }}–{{ upcoming_events.end_index }} of {{ upcoming_events.paginator.count }}</span>

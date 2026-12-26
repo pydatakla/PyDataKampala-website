@@ -1,0 +1,60 @@
+{% extends "admin/base.html" %}
+{% block title %}Accept volunteer | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><a href="{% url 'management_portal:volunteers' %}">Volunteers</a><span>/</span><span>Accept application</span>{% endblock %}
+{% block content_title %}<h1>Accept volunteer</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <article class="volunteer-onboarding-panel">
+        <header class="volunteer-onboarding-heading">
+            <div>
+                <p>Volunteer application</p>
+                <h2>{{ volunteer.full_name }}</h2>
+                <a href="mailto:{{ volunteer.email }}">{{ volunteer.email }}</a>
+            </div>
+            <span class="attendance-badge">{{ volunteer.get_status_display }}</span>
+        </header>
+
+        <dl class="volunteer-onboarding-summary">
+            <div><dt>Interests</dt><dd>{{ volunteer.interests }}</dd></div>
+            <div><dt>Skills</dt><dd>{{ volunteer.skills|linebreaksbr }}</dd></div>
+            <div><dt>Availability</dt><dd>{{ volunteer.availability }}</dd></div>
+            {% if volunteer.assigned_event %}<div><dt>Current event</dt><dd>{{ volunteer.assigned_event.title }}</dd></div>{% endif %}
+        </dl>
+
+        {% if user.is_superuser %}
+        <p class="volunteer-user-management">
+            {% if volunteer.portal_user_id %}
+            <a href="{% url 'admin:auth_user_change' volunteer.portal_user_id %}">Open this account in User Management</a>
+            {% else %}
+            <a href="{% url 'admin:auth_user_add' %}?email={{ volunteer.email|urlencode }}">Create user account</a>
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <form method="post" class="volunteer-onboarding-form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="volunteer-onboarding-fields">
+                <div>
+                    <label for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+                    {{ form.role }}
+                    {{ form.role.errors }}
+                </div>
+                <div>
+                    <label for="{{ form.event.id_for_label }}">{{ form.event.label }}</label>
+                    {{ form.event }}
+                    {{ form.event.errors }}
+                </div>
+            </div>
+            <p class="volunteer-onboarding-note">
+                This accepts the application, adds the selected portal role, and emails a secure password setup link. Existing user groups are preserved.
+                {% if not user.is_superuser %}Your role can grant Community Volunteer access; a Site Admin must grant Events Manager access.{% endif %}
+            </p>
+            <div class="volunteer-onboarding-actions">
+                <button type="submit">{% if volunteer.portal_user_id %}Accept &amp; resend access email{% else %}Accept &amp; send portal invite{% endif %}</button>
+                <a href="{% url 'management_portal:volunteers' %}">Cancel</a>
+            </div>
+        </form>
+    </article>
+</section>
+{% endblock %}

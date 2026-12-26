@@ -1,0 +1,229 @@
+.meetups-page .page-hero {
+    background:
+        radial-gradient(circle at 82% 18%, rgba(245, 158, 11, 0.2), transparent 25rem),
+        linear-gradient(120deg, #102634, #173f55);
+}
+
+.meetups-page .page-hero-inner {
+    padding-top: 86px;
+    padding-bottom: 90px;
+}
+
+.meetup-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.meetup-button {
+    display: inline-flex;
+    min-height: 46px;
+    padding: 0 18px;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 750;
+    transition: transform 160ms ease, background 160ms ease;
+}
+
+.meetup-button:hover {
+    transform: translateY(-2px);
+}
+
+.meetup-button-primary {
+    background: var(--orange);
+    color: var(--ink);
+}
+
+.meetup-button-primary:hover {
+    background: #ffbf3f;
+}
+
+.meetup-button-secondary {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+}
+
+.meetup-button-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.meetup-events-section {
+    padding: 74px 0 78px;
+    background: #fff;
+}
+
+.meetup-events-inner {
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+}
+
+.meetup-events-heading {
+    display: flex;
+    margin-bottom: 28px;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.meetup-events-heading .eyebrow {
+    margin: 0 0 10px;
+    color: var(--blue-dark);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.meetup-events-heading h2 {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+}
+
+.meetup-all-events-link,
+.meetup-event-content a {
+    color: var(--blue-dark);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.meetup-event-grid {
+    display: grid;
+    gap: 14px;
+}
+
+.meetup-event-card {
+    display: grid;
+    padding: 24px;
+    align-items: center;
+    gap: 26px;
+    grid-template-columns: 76px minmax(0, 1fr);
+    border: 1px solid var(--line);
+    background: var(--paper);
+}
+
+.meetup-event-date {
+    display: flex;
+    width: 76px;
+    min-height: 82px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: var(--ink);
+    color: #fff;
+    line-height: 1.15;
+}
+
+.meetup-event-date span {
+    color: var(--orange);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.meetup-event-date strong {
+    margin: 3px 0;
+    font-size: 27px;
+}
+
+.meetup-event-content .meetup-event-time {
+    margin: 0 0 7px;
+    color: var(--blue-dark);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.meetup-event-content h3 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: -0.04em;
+}
+
+.meetup-event-content > p:not(.meetup-event-time) {
+    max-width: 760px;
+    margin: 9px 0 12px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.meetup-event-content a span,
+.meetup-all-events-link span {
+    color: var(--orange);
+}
+
+.meetup-events-empty {
+    padding: 32px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+}
+
+.meetup-events-empty h3 {
+    margin: 0;
+    font-size: 21px;
+}
+
+.meetup-events-empty p {
+    margin: 10px 0 20px;
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.meetups-page .page-sections {
+    padding-top: 76px;
+}
+
+@media (max-width: 800px) {
+    .meetup-events-inner {
+        width: min(100% - 48px, 650px);
+    }
+
+    .meetup-events-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .meetup-event-card {
+        padding: 18px;
+        gap: 16px;
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .meetup-event-date {
+        width: 64px;
+    }
+}
+
+@media (max-width: 480px) {
+    .meetup-events-inner {
+        width: calc(100% - 40px);
+    }
+
+    .meetup-event-card {
+        align-items: flex-start;
+        grid-template-columns: 1fr;
+    }
+
+    .meetup-event-date {
+        width: 100%;
+        min-height: 58px;
+        align-items: center;
+        flex-direction: row;
+        gap: 8px;
+    }
+
+    .meetup-event-date strong {
+        margin: 0;
+    }
+
+    .meetup-events-empty {
+        padding: 24px;
+    }
+}
