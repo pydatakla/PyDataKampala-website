@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import sys
 import dj_database_url
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
@@ -7,6 +8,8 @@ from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
+
+IS_COLLECTSTATIC = len(sys.argv) > 1 and sys.argv[1] == 'collectstatic'
 
 
 # Quick-start development settings - unsuitable for production
@@ -18,7 +21,7 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False' if os.environ.get('VERCEL') else 'True').lower() in {'true', '1', 'yes'}
 if not SECRET_KEY:
-    if DEBUG:
+    if DEBUG or IS_COLLECTSTATIC:
         SECRET_KEY = 'development-only-insecure-key'
     else:
         raise ImproperlyConfigured('DJANGO_SECRET_KEY must be configured outside development.')
@@ -111,7 +114,7 @@ if DATABASE_URL:
             ssl_require=True,
         )
     }
-elif DEBUG:
+elif DEBUG or IS_COLLECTSTATIC:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -176,7 +179,7 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 OBJECT_STORAGE_BUCKET = os.environ.get('OBJECT_STORAGE_BUCKET', '').strip()
-if not DEBUG and not OBJECT_STORAGE_BUCKET:
+if not DEBUG and not IS_COLLECTSTATIC and not OBJECT_STORAGE_BUCKET:
     raise ImproperlyConfigured('OBJECT_STORAGE_BUCKET must be configured outside development.')
 
 if OBJECT_STORAGE_BUCKET:
@@ -193,7 +196,7 @@ if OBJECT_STORAGE_BUCKET:
             'false',
         ).lower() in {'true', '1', 'yes'},
     }
-    if not DEBUG and not all((storage_options['access_key'], storage_options['secret_key'])):
+    if not DEBUG and not IS_COLLECTSTATIC and not all((storage_options['access_key'], storage_options['secret_key'])):
         raise ImproperlyConfigured(
             'AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be configured outside development.'
         )
