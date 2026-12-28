@@ -9,17 +9,17 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.core.mail import EmailMessage
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from management_portal.roles import EVENTS_MANAGER_ROLE, user_has_any_portal_role
 from .forms import ProposalSubmissionForm, RSVPForm, TicketCheckoutForm, VolunteerSubmissionForm
 from .meetup import MeetupAPIError, get_upcoming_events as get_upcoming_meetup_events, is_configured as meetup_is_configured
-from .models import Attendance, Event, FormSubmission, Page, RSVP, WebsiteForm
+from .models import Attendance, Event, EventGalleryImage, FormSubmission, Page, RSVP, Sponsor, WebsiteForm
 
 
 logger = logging.getLogger(__name__)
@@ -217,9 +217,26 @@ def home(request):
     )[:3] if featured_event else active_events.order_by(
         'start_date', 'start_time', 'title'
     )[:3]
+    previous_events = Event.objects.filter(
+        is_published=True,
+    ).filter(
+        Q(end_date__lt=today) | Q(end_date__isnull=True, start_date__lt=today)
+    ).prefetch_related('gallery_images').order_by(
+        '-start_date', '-start_time', 'title',
+    )[:8]
     return render(request, 'home.html', {
         'featured_event': featured_event,
         'upcoming_events': upcoming_events,
+        'previous_events': previous_events,
+        'homepage_sponsors': Sponsor.objects.filter(
+            is_active=True,
+        ),
+    })
+
+
+def sponsor_page(request):
+    return render(request, 'sponsors.html', {
+        'sponsors': Sponsor.objects.filter(is_active=True),
     })
 
 
@@ -236,6 +253,12 @@ def content_page(request, page_slug):
             'join_page': True,
             'meetup_group_url': f'https://www.meetup.com/{settings.MEETUP_GROUP_URLNAME}/',
         })
+    if page_slug == 'community':
+        context['community_page'] = True
+        context['community_page_sponsors'] = Sponsor.objects.filter(
+            is_active=True,
+            show_on_community_page=True,
+        )
     if page_slug == 'meetups':
         context.update({
             'meetup_page': True,
@@ -259,6 +282,10 @@ def website_page(request, slug):
     return render(request, 'content_page.html', {'page': page, 'built_page': True})
 
 
+def pydata_resources(request):
+    return redirect('https://pydata.org/')
+
+
 def events(request):
     today = timezone.localdate()
     upcoming_events = Event.objects.filter(
@@ -267,7 +294,19 @@ def events(request):
         Q(end_date__gte=today) | Q(end_date__isnull=True, start_date__gte=today)
     ).order_by('start_date', 'start_time', 'title')
 
-    return render(request, 'calendar.html', {'events': upcoming_events})
+    past_events = Event.objects.filter(
+        is_published=True,
+    ).filter(
+        Q(end_date__lt=today) | Q(end_date__isnull=True, start_date__lt=today)
+    ).filter(
+        Q(youtube_recording_url__gt='')
+        | Q(event_type=Event.EVENT_TYPE_PHYSICAL, gallery_images__isnull=False)
+    ).distinct().order_by('-start_date', '-start_time', 'title')
+
+    return render(request, 'calendar.html', {
+        'events': upcoming_events,
+        'past_events': past_events,
+    })
 
 
 def call_for_proposals(request):
@@ -697,8 +736,17 @@ def ticket_checkout(request, slug):
 
 
 def event_detail(request, slug):
-    event = get_object_or_404(Event, slug=slug, is_published=True)
+    event = get_object_or_404(
+        Event.objects.prefetch_related(
+            Prefetch('sponsors', queryset=Sponsor.objects.filter(is_active=True)),
+            'gallery_images',
+        ),
+        slug=slug,
+        is_published=True,
+    )
     if not _event_is_active(event, timezone.localdate()):
+        if _event_has_post_event_content(event):
+            return redirect('event-recap', slug=event.slug)
         return redirect('events')
     packages = []
     for package in event.ticket_packages.filter(is_active=True):
@@ -729,6 +777,36 @@ def event_detail(request, slug):
         'cart_quantity': cart_quantity,
         'show_cart_modal': show_cart_modal,
         'tickets': tickets,
+    })
+
+
+def _event_has_post_event_content(event):
+    return bool(
+        event.youtube_recording_url
+        or (
+            event.event_type == Event.EVENT_TYPE_PHYSICAL
+            and event.gallery_images.exists()
+        )
+    )
+
+
+def event_recap(request, slug):
+    event = get_object_or_404(
+        Event.objects.prefetch_related('gallery_images'),
+        slug=slug,
+        is_published=True,
+    )
+    if (event.end_date or event.start_date) >= timezone.localdate():
+        raise Http404
+
+    gallery_images = (
+        event.gallery_images.all()
+        if event.event_type == Event.EVENT_TYPE_PHYSICAL
+        else EventGalleryImage.objects.none()
+    )
+    return render(request, 'event_recap.html', {
+        'event': event,
+        'gallery_images': gallery_images,
     })
 
 

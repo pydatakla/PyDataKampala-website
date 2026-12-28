@@ -28,6 +28,7 @@ from django.utils import timezone
 from website.models import (
     Attendance,
     Event,
+    EventGalleryImage,
     FormSubmission,
     GmailAccountConnection,
     GmailOAuthClientConfiguration,
@@ -37,11 +38,13 @@ from website.models import (
     PageSection,
     ProposalSubmission,
     RSVP,
+    SiteConfiguration,
+    Sponsor,
     VolunteerSubmission,
     WebsiteForm,
     WebsiteFormField,
 )
-from .forms import EventManagementForm, VolunteerOnboardingForm
+from .forms import EventManagementForm, SiteConfigurationForm, SponsorManagementForm, VolunteerOnboardingForm
 from .models import PortalAccessProfile
 from .roles import (
     COMMUNITY_VOLUNTEER_ROLE,
@@ -141,6 +144,22 @@ def save_ticket_packages(event, post_data):
         package.save()
         retained_ids.append(package.pk)
     event.ticket_packages.exclude(pk__in=retained_ids).update(is_active=False)
+
+
+def save_event_gallery(event, form, post_data):
+    remove_ids = post_data.getlist('remove_gallery_images')
+    for image in event.gallery_images.filter(pk__in=remove_ids):
+        image.image.delete(save=False)
+        image.delete()
+
+    last_image = event.gallery_images.order_by('-display_order').first()
+    next_order = last_image.display_order + 1 if last_image else 0
+    for offset, upload in enumerate(form.cleaned_data.get('gallery_images', [])):
+        EventGalleryImage.objects.create(
+            event=event,
+            image=upload,
+            display_order=next_order + offset,
+        )
 
 
 def superuser_required(view):
@@ -248,6 +267,7 @@ def event_create(request):
             })
         event = form.save()
         save_ticket_packages(event, request.POST)
+        save_event_gallery(event, form, request.POST)
         messages.success(request, 'Event created successfully.')
         return redirect('management_portal:events')
     return render(request, 'management/event_form.html', {
@@ -274,6 +294,7 @@ def event_edit(request, event_id):
             })
         event = form.save()
         save_ticket_packages(event, request.POST)
+        save_event_gallery(event, form, request.POST)
         messages.success(request, 'Event updated successfully.')
         return redirect('management_portal:events')
     return render(request, 'management/event_form.html', {
@@ -281,6 +302,38 @@ def event_edit(request, event_id):
         'mode': 'Edit',
         'event': event,
         'ticket_packages': event.ticket_packages.order_by('position', 'id'),
+    })
+
+
+@portal_roles_required(EVENTS_MANAGER_ROLE)
+def sponsors(request):
+    sponsor_list = Sponsor.objects.all()
+    query = request.GET.get('q', '').strip()
+    if query:
+        sponsor_list = sponsor_list.filter(name__icontains=query)
+    return render(request, 'management/sponsors.html', {
+        'sponsors': sponsor_list,
+        'query': query,
+    })
+
+
+@portal_roles_required(EVENTS_MANAGER_ROLE)
+def sponsor_form(request, sponsor_id=None):
+    sponsor = get_object_or_404(Sponsor, pk=sponsor_id) if sponsor_id else None
+    form = SponsorManagementForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=sponsor,
+    )
+    mode = 'Edit' if sponsor else 'Add'
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, f'Sponsor {mode.lower()}ed successfully.')
+        return redirect('management_portal:sponsors')
+    return render(request, 'management/sponsor_form.html', {
+        'form': form,
+        'mode': mode,
+        'sponsor': sponsor,
     })
 
 
@@ -412,11 +465,31 @@ def event_tickets(request, event_id):
 @superuser_required
 def email_settings(request):
     connection = GmailAccountConnection.objects.filter(pk=1).first()
+    site_configuration = SiteConfiguration.objects.filter(pk=1).first()
+    site_configuration_form = SiteConfigurationForm(
+        instance=site_configuration or SiteConfiguration(pk=1),
+    )
     redirect_uri = request.build_absolute_uri(reverse('management_portal:gmail-callback'))
     meetup_connection = MeetupAccountConnection.objects.filter(pk=1).first()
     meetup_redirect_uri = request.build_absolute_uri(reverse('management_portal:meetup-callback'))
     if request.method == 'POST':
         action = request.POST.get('action')
+        if action == 'save_site_configuration':
+            old_logo_name = (
+                site_configuration.logo.name
+                if site_configuration and site_configuration.logo else ''
+            )
+            site_configuration_form = SiteConfigurationForm(
+                request.POST,
+                request.FILES,
+                instance=site_configuration or SiteConfiguration(pk=1),
+            )
+            if site_configuration_form.is_valid():
+                site_configuration = site_configuration_form.save()
+                if old_logo_name and old_logo_name != site_configuration.logo.name:
+                    site_configuration.logo.storage.delete(old_logo_name)
+                messages.success(request, 'Website contact and branding settings saved.')
+                return redirect('management_portal:email-settings')
         if action == 'disconnect':
             GmailAccountConnection.objects.filter(pk=1).delete()
             messages.success(request, 'Gmail has been disconnected.')
@@ -487,6 +560,8 @@ def email_settings(request):
     meetup_oauth_configured = bool(settings.MEETUP_OAUTH_CLIENT_ID and settings.MEETUP_OAUTH_CLIENT_SECRET)
     return render(request, 'management/email_settings.html', {
         'connection': connection,
+        'site_configuration': site_configuration_form.instance,
+        'site_configuration_form': site_configuration_form,
         'oauth_ready': oauth_client_configured and token_encryption_configured,
         'oauth_client_configured': oauth_client_configured,
         'oauth_configuration_error': oauth_configuration_error,

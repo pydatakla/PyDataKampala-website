@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ event.title }} recap | PyData Kampala{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=7">
+{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="event-recap-page">
+    <section class="event-recap-hero">
+        <div class="event-recap-inner">
+            <a class="event-back-link" href="{% url 'events' %}"><span aria-hidden="true">←</span> All events</a>
+            <p class="events-kicker">Event recap · {{ event.get_event_type_display }}</p>
+            <h1>{{ event.title }}</h1>
+            <p>{{ event.start_date|date:"l, j F Y" }}{% if event.location %} · {{ event.location }}{% endif %}</p>
+        </div>
+    </section>
+
+    <section class="event-recap-content">
+        <div class="event-recap-inner">
+            <p class="events-kicker">Looking back</p>
+            <h2>{{ event.summary }}</h2>
+            {% if event.description %}<div class="event-description">{{ event.description|linebreaks }}</div>{% endif %}
+
+            {% if event.event_type == 'physical' and gallery_images %}
+            <section class="event-recap-gallery" aria-labelledby="event-recap-gallery-title">
+                <h2 id="event-recap-gallery-title">Event gallery</h2>
+                <div class="event-gallery-grid">
+                    {% for photo in gallery_images %}
+                    <figure>
+                        <img src="{{ photo.image.url }}" alt="{{ event.title }} event photo {{ forloop.counter }}" loading="lazy">
+                    </figure>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if event.youtube_recording_url %}
+            <section class="event-recap-recording" aria-labelledby="event-recap-recording-title">
+                <div>
+                    <p class="events-kicker">Watch again</p>
+                    <h2 id="event-recap-recording-title">Event recording</h2>
+                    <p>The event recording is available on YouTube.</p>
+                </div>
+                <a class="button button-primary" href="{{ event.youtube_recording_url }}" target="_blank" rel="noopener noreferrer">Watch on YouTube <span aria-hidden="true">↗</span></a>
+            </section>
+            {% endif %}
+            {% if not gallery_images and not event.youtube_recording_url %}
+            <p class="event-recap-empty">Photos and recording details have not been added yet.</p>
+            {% endif %}
+        </div>
+    </section>
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

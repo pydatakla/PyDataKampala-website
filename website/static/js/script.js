@@ -42,3 +42,36 @@ if (revealSections.length) {
         revealSections.forEach((section) => section.classList.add('is-visible'));
     }
 }
+
+document.querySelectorAll('[data-event-slider]').forEach((slider) => {
+    const track = slider.querySelector('[data-event-slider-track]');
+    const previousButton = slider.querySelector('[data-event-slider-prev]');
+    const nextButton = slider.querySelector('[data-event-slider-next]');
+
+    if (!track || !previousButton || !nextButton) {
+        return;
+    }
+
+    const updateButtons = () => {
+        const maxScroll = track.scrollWidth - track.clientWidth;
+        previousButton.disabled = maxScroll <= 1 || track.scrollLeft <= 1;
+        nextButton.disabled = maxScroll <= 1 || track.scrollLeft >= maxScroll - 1;
+    };
+    const scrollTrack = (direction) => {
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollBy({
+            left: direction * track.clientWidth * 0.8,
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+    };
+
+    previousButton.addEventListener('click', () => {
+        scrollTrack(-1);
+    });
+    nextButton.addEventListener('click', () => {
+        scrollTrack(1);
+    });
+    track.addEventListener('scroll', updateButtons, { passive: true });
+    window.addEventListener('resize', updateButtons);
+    updateButtons();
+});

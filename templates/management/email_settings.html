@@ -7,6 +7,41 @@
     <div class="email-settings-panel">
         <div class="email-settings-content">
             <header class="email-settings-heading">
+                <span class="email-settings-icon" aria-hidden="true">◎</span>
+                <div>
+                    <p class="email-settings-eyebrow">Website identity</p>
+                    <h2>Contact details and logo</h2>
+                    <p>Update the public contact information and the logo shown in the website header and sponsorship contact links.</p>
+                </div>
+            </header>
+
+            {% if site_configuration.logo %}
+            <div class="site-logo-preview">
+                <span>Current public logo</span>
+                <img src="{{ site_configuration.logo.url }}" alt="Current PyData Kampala public logo">
+            </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" class="site-configuration-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_site_configuration">
+                {{ site_configuration_form.non_field_errors }}
+                {% for field in site_configuration_form %}
+                <label for="{{ field.id_for_label }}">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </label>
+                {% endfor %}
+                <button class="portal-primary-button" type="submit">Save contact details and logo</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="email-settings-panel">
+        <div class="email-settings-content">
+            <header class="email-settings-heading">
                 <span class="email-settings-icon" aria-hidden="true">✉</span>
                 <div>
                     <p class="email-settings-eyebrow">Email delivery</p>

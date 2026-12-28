@@ -1,20 +1,28 @@
 {% load static %}
 <header class="site-header">
     <div class="site-header-inner">
-        <a href="{% url 'home' %}" class="brand brand-image" aria-label="PyData Kampala home">
-            <img class="brand-logo" src="{% static 'images/pydata-wordmark.png' %}" alt="PyData Kampala">
-        </a>
-
         <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">
             <span></span><span></span>
         </button>
 
         <nav id="navigation" class="site-navigation" aria-label="Main navigation">
-            <a href="{% url 'about' %}">About</a>
-            <a href="{% url 'community' %}">Community</a>
-            <a href="{% url 'events' %}">Events</a>
-            <a href="{% url 'resources' %}">Explore PyData</a>
-            <a class="nav-join" href="{% url 'join' %}">Get involved <span aria-hidden="true">↗</span></a>
+            <div class="site-navigation-left">
+                <a href="{% url 'about' %}">About</a>
+                <a href="{% url 'community' %}">Community</a>
+            </div>
+            <div class="site-navigation-right">
+                <a href="{% url 'events' %}">Events</a>
+                <a href="{% url 'resources' %}">Explore PyData</a>
+                <a class="nav-join" href="{% url 'join' %}">Get involved <span aria-hidden="true">↗</span></a>
+            </div>
         </nav>
+
+        <a href="{% url 'home' %}" class="brand brand-image" aria-label="PyData Kampala home">
+            {% if site_configuration and site_configuration.logo %}
+            <img class="brand-logo" src="{{ site_configuration.logo.url }}" alt="PyData Kampala">
+            {% else %}
+            <img class="brand-logo" src="{% static 'images/pydata-wordmark.png' %}" alt="PyData Kampala">
+            {% endif %}
+        </a>
     </div>
 </header>

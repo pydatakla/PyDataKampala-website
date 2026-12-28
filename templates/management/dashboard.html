@@ -6,6 +6,9 @@
 <nav class="management-secondary-nav" aria-label="Event management">
     <div class="management-secondary-tabs">
         <a class="active" href="{% url 'management_portal:dashboard' %}">Upcoming events</a>
+        {% if can_manage_events %}
+        <a href="{% url 'management_portal:sponsors' %}">Sponsors</a>
+        {% endif %}
         {% if user.is_superuser %}
         <a href="{% url 'admin:website_rsvp_changelist' %}">RSVPs</a>
         {% endif %}

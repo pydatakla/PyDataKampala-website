@@ -2,7 +2,7 @@ from django.contrib import admin
 import csv
 from django.http import HttpResponse
 from django.contrib.auth.models import User
-from .models import Attendance, Event, FormSubmission, Page, PageSection, ProposalSubmission, RSVP, TicketPackage, VolunteerSubmission, WebsiteForm, WebsiteFormField
+from .models import Attendance, Event, FormSubmission, Page, PageSection, ProposalSubmission, RSVP, Sponsor, TicketPackage, VolunteerSubmission, WebsiteForm, WebsiteFormField
 
 
 class PageSectionInline(admin.TabularInline):
@@ -43,10 +43,17 @@ class EventAdmin(admin.ModelAdmin):
     fields = (
         'title', 'category', 'event_type', 'summary', 'description',
         'start_date', 'start_time', 'end_date', 'end_time',
-        'location', 'map_url', 'online_meeting_url', 'poster', 'is_published', 'show_on_homepage', 'ticket_type',
+        'location', 'map_url', 'online_meeting_url', 'poster', 'sponsors', 'is_published', 'show_on_homepage', 'ticket_type',
         'call_for_proposals', 'proposal_url', 'proposal_deadline', 'proposal_description',
     )
     inlines = (TicketPackageInline,)
+
+
+@admin.register(Sponsor)
+class SponsorAdmin(admin.ModelAdmin):
+    list_display = ('name', 'sponsorship_type', 'package_tier', 'is_community_sponsor', 'is_active', 'display_order')
+    list_filter = ('sponsorship_type', 'package_tier', 'is_community_sponsor', 'is_active')
+    search_fields = ('name',)
 
 
 @admin.register(RSVP)

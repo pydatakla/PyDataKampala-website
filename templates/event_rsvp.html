@@ -50,6 +50,21 @@
                 {% if event.description %}
                 <div class="event-description">{{ event.description|linebreaks }}</div>
                 {% endif %}
+                {% if event.sponsors.all %}
+                <section class="event-sponsors" aria-labelledby="event-sponsors-title">
+                    <p class="events-kicker">Thanks to our sponsors</p>
+                    <h2 id="event-sponsors-title">Event sponsors</h2>
+                    <ul class="event-sponsor-list">
+                        {% for sponsor in event.sponsors.all %}
+                        <li>
+                            {% if sponsor.website_url %}<a href="{{ sponsor.website_url }}" target="_blank" rel="noopener noreferrer">{% endif %}
+                            {% if sponsor.logo %}<img src="{{ sponsor.logo.url }}" alt="{{ sponsor.name }}">{% else %}<span>{{ sponsor.name }}</span>{% endif %}
+                            {% if sponsor.website_url %}</a>{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+                {% endif %}
             </div>
         </div>
         <aside class="event-rsvp-panel">

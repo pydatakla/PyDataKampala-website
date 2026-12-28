@@ -89,6 +89,7 @@ local_settings.py
 !.env.example
 
 env/
+venv/
 db.sqlite3
 !website/migrations/
 !website/migrations/*.py

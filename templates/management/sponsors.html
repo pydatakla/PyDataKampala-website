@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% block title %}Sponsors | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><span>Sponsors</span>{% endblock %}
+{% block content_title %}<h1>Sponsors</h1>{% endblock %}
+{% block secondary_navigation %}
+<nav class="management-secondary-nav" aria-label="Events management">
+    <div class="management-secondary-tabs">
+        <a href="{% url 'management_portal:events' %}">Events</a>
+        <a class="active" href="{% url 'management_portal:sponsors' %}">Sponsors</a>
+    </div>
+</nav>
+{% endblock %}
+{% block content %}
+<section class="management-page">
+    <form class="management-toolbar" method="get">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search sponsors">
+        <button type="submit">Search</button>
+        <a class="portal-primary-button" href="{% url 'management_portal:sponsor-add' %}">＋ Add sponsor</a>
+    </form>
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if sponsors %}
+            <table class="portal-table">
+                <thead><tr><th>Sponsor</th><th>Category</th><th>Sponsorship type</th><th>Package tier</th><th>Website</th><th>Status</th><th>Published on</th><th></th></tr></thead>
+                <tbody>
+                {% for sponsor in sponsors %}
+                <tr>
+                    <td class="portal-sponsor-cell">
+                        {% if sponsor.logo %}<img class="portal-sponsor-logo" src="{{ sponsor.logo.url }}" alt="">{% endif %}
+                        <strong>{{ sponsor.name }}</strong>
+                    </td>
+                    <td>{% if sponsor.is_community_sponsor %}Community sponsor{% else %}Event sponsor{% endif %}</td>
+                    <td>{{ sponsor.get_sponsorship_type_display }}</td>
+                    <td>{{ sponsor.get_package_tier_display|default:"Not set" }}</td>
+                    <td>{% if sponsor.website_url %}<a href="{{ sponsor.website_url }}" target="_blank" rel="noopener noreferrer">Visit website</a>{% else %}Not set{% endif %}</td>
+                    <td>{% if sponsor.is_active %}<span class="portal-status success">Active</span>{% else %}<span class="portal-status">Inactive</span>{% endif %}</td>
+                    <td>{% if sponsor.is_active %}Homepage{% if sponsor.show_on_community_page %}, {% endif %}{% endif %}{% if sponsor.is_active and sponsor.show_on_community_page %}Community page{% endif %}{% if not sponsor.is_active %}Not published{% endif %}</td>
+                    <td><a class="portal-row-action" href="{% url 'management_portal:sponsor-edit' sponsor.pk %}">Edit</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>No sponsors found</strong><span>Add a sponsor to feature it on the homepage or assign it to an event.</span></div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

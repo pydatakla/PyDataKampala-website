@@ -4,7 +4,7 @@
 {% block title %}Events &amp; Hangouts | PyData Kampala{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/events.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -61,6 +61,34 @@
         </div>
         {% endif %}
     </section>
+    {% if past_events %}
+    <section class="events-list-section past-events-section" aria-labelledby="past-events-title">
+        <div class="events-list-heading">
+            <div>
+                <p class="events-kicker">From the community</p>
+                <h2 id="past-events-title">Past event recaps</h2>
+            </div>
+            <span class="events-count">{{ past_events|length }} {% if past_events|length == 1 %}recap{% else %}recaps{% endif %}</span>
+        </div>
+        <div class="events-grid">
+            {% for event in past_events %}
+            <article class="upcoming-event-card past-event-card">
+                <div class="event-card-date" aria-label="{{ event.start_date|date:'l, j F Y' }}">
+                    <span>{{ event.start_date|date:"M"|upper }}</span>
+                    <strong>{{ event.start_date|date:"d" }}</strong>
+                    <small>{{ event.start_date|date:"Y" }}</small>
+                </div>
+                <div class="event-card-body">
+                    <p class="event-category">{{ event.get_event_type_display }} event</p>
+                    <h3><a href="{% url 'event-recap' event.slug %}">{{ event.title }}</a></h3>
+                    <p class="event-summary">{{ event.summary }}</p>
+                    <a class="event-link" href="{% url 'event-recap' event.slug %}">View event recap <span aria-hidden="true">↗</span></a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
     <section class="community-proposals-section" aria-labelledby="community-proposals-title">
         <div class="community-proposals-inner">
             <div>

@@ -17,8 +17,7 @@
             </div>
 
             <div class="hero-copy">
-                <p class="eyebrow">A local community with an open-source spirit</p>
-                <h1>Better data work starts <em>together.</em></h1>
+                <h1>A community for developers and users of <em>open source data tools</em></h1>
                 <p class="hero-description">
                     PyData Kampala brings together data scientists, developers, researchers,
                     and curious learners to share knowledge, build skills, and make an impact with data.
@@ -30,7 +29,6 @@
             </div>
         </div>
         <div class="hero-bottom">
-            <span>Curiosity welcome. All experience levels.</span>
             <a href="#community" aria-label="Scroll to community">Scroll to explore <span aria-hidden="true">↓</span></a>
         </div>
     </section>
@@ -74,26 +72,6 @@
         </div>
     </section>
 
-    <section id="events" class="events-section">
-        <div class="events-inner">
-            <div class="events-copy">
-                <p class="eyebrow">Meet, learn, contribute</p>
-                <h2>Good things happen when we get together.</h2>
-                <p>Join a meetup, share a talk idea, or help shape the next community activity. There is more than one way to take part.</p>
-                <a class="button button-light" href="{% url 'join' %}">Find your way in <span aria-hidden="true">↗</span></a>
-            </div>
-            <div class="events-art" aria-hidden="true">
-                <div class="orbit orbit-one"></div>
-                <div class="orbit orbit-two"></div>
-                <div class="orbit orbit-three"></div>
-                <img class="orbit-center" src="{% static 'images/pydata.png' %}" alt="PyData Kampala logo">
-                <span class="orbit-label orbit-label-one">LEARN</span>
-                <span class="orbit-label orbit-label-two">SHARE</span>
-                <span class="orbit-label orbit-label-three">BUILD</span>
-            </div>
-        </div>
-    </section>
-
     <section id="upcoming-events" class="explore-section section-wrap scroll-reveal-section">
         <div class="explore-heading scroll-reveal" data-reveal-direction="left">
             <div>
@@ -126,17 +104,83 @@
             {% endfor %}
         </div>
         <a class="page-home-link explore-link" href="{% url 'events' %}">Explore all events <span aria-hidden="true">↗</span></a>
+        {% if previous_events %}
+        <section class="community-event-slider" data-event-slider aria-label="Previous community events">
+            <div class="community-event-slider-heading">
+                <div>
+                    <p class="eyebrow eyebrow-blue">From our community archive</p>
+                    <h2>Previous events</h2>
+                </div>
+                <div class="community-event-slider-controls">
+                    <button type="button" data-event-slider-prev aria-label="Scroll to newer events" disabled><span aria-hidden="true">←</span></button>
+                    <button type="button" data-event-slider-next aria-label="Scroll to older events" disabled><span aria-hidden="true">→</span></button>
+                </div>
+            </div>
+            <div class="community-event-slider-track" data-event-slider-track tabindex="0" aria-label="Previous event slides">
+                {% for event in previous_events %}
+                <a class="community-event-slide" href="{% url 'event-recap' event.slug %}">
+                    <div class="community-event-slide-image">
+                        {% if event.event_type == 'physical' and event.gallery_images.all %}
+                        <img src="{{ event.gallery_images.all.0.image.url }}" alt="{{ event.title }} event gallery" loading="lazy">
+                        {% elif event.poster %}
+                        <img src="{{ event.poster.url }}" alt="{{ event.title }} event poster" loading="lazy">
+                        {% else %}
+                        <img src="{% static event.image_path %}" alt="{{ event.title }} event image" loading="lazy">
+                        {% endif %}
+                        <time datetime="{{ event.start_date|date:'Y-m-d' }}">{{ event.start_date|date:"j M Y" }}</time>
+                    </div>
+                    <div class="community-event-slide-copy">
+                        <span>{{ event.get_event_type_display }} event</span>
+                        <h3>{{ event.title }}</h3>
+                        <p>{{ event.summary|truncatewords:18 }}</p>
+                        <strong>View recap <span aria-hidden="true">↗</span></strong>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
     </section>
 
-    <section id="join" class="join-section">
-        <div class="join-inner">
-            <p class="eyebrow">Your next step</p>
-            <h2>There’s room for you<br>in this community.</h2>
-            <p>Come as you are, bring your curiosity, and help make PyData Kampala a welcoming place to learn and share.</p>
-            <a class="button button-primary" href="{% url 'join' %}">Explore ways to participate <span aria-hidden="true">↗</span></a>
+    <section id="join" class="events-section join-section scroll-reveal-section">
+        <div class="events-inner">
+            <div id="events" class="join-copy scroll-reveal" data-reveal-direction="left">
+                <p class="eyebrow">Meet, learn, contribute</p>
+                <h2>Good things happen when we get together.</h2>
+                <p>Join a meetup, share a talk idea, or help shape the next community activity. There is more than one way to take part.</p>
+                <div class="join-message">
+                    <p class="eyebrow">Your next step</p>
+                    <h3>There’s room for you in this community.</h3>
+                    <p>Come as you are, bring your curiosity, and help make PyData Kampala a welcoming place to learn and share.</p>
+                </div>
+                <a class="button button-light" href="{% url 'join' %}">Explore ways to participate <span aria-hidden="true">↗</span></a>
+                <a class="button button-primary" href="{% url 'sponsors' %}">Become a sponsor <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="events-art scroll-reveal" data-reveal-direction="right" aria-hidden="true">
+                <div class="orbit orbit-one"></div>
+                <div class="orbit orbit-two"></div>
+                <div class="orbit orbit-three"></div>
+                <img class="orbit-center" src="{% static 'images/pydata.png' %}" alt="PyData Kampala logo">
+                <span class="orbit-label orbit-label-one">LEARN</span>
+                <span class="orbit-label orbit-label-two">SHARE</span>
+                <span class="orbit-label orbit-label-three">BUILD</span>
+            </div>
         </div>
-        <div class="join-mark" aria-hidden="true">Py<span>+</span></div>
     </section>
+    {% if homepage_sponsors %}
+    <section class="community-sponsors scroll-reveal-section" aria-labelledby="community-sponsors-title">
+        <div class="community-sponsors-inner">
+            <div class="community-sponsors-heading scroll-reveal" data-reveal-direction="up">
+                <p class="eyebrow eyebrow-blue">Backed by our community</p>
+                <h2 id="community-sponsors-title">Community sponsors</h2>
+            </div>
+            {% include 'partials/sponsor_list.html' with sponsors=homepage_sponsors %}
+            <div class="community-sponsors-action">
+                <a class="button button-primary" href="{% url 'sponsors' %}">View sponsorship options <span aria-hidden="true">↗</span></a>
+            </div>
+        </div>
+    </section>
+    {% endif %}
 </main>
 
 {% include 'partials/site_footer.html' %}

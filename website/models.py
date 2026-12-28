@@ -168,6 +168,18 @@ class MeetupAccountConnection(models.Model):
         return 'Meetup account connection'
 
 
+class SiteConfiguration(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    contact_email = models.EmailField(default='hello@pydatakampala.org')
+    contact_phone = models.CharField(max_length=40, blank=True)
+    contact_address = models.CharField(max_length=240, blank=True)
+    logo = models.ImageField(upload_to='site-branding/', blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'PyData Kampala site configuration'
+
+
 class ProposalSubmission(models.Model):
     TYPE_CHOICES = (
         ('talk', 'Talk'),
@@ -266,6 +278,50 @@ class VolunteerSubmission(models.Model):
         return f'{self.full_name} - {self.interests}'
 
 
+class Sponsor(models.Model):
+    TYPE_CONFERENCE = 'conference'
+    TYPE_DIVERSITY = 'diversity'
+    TYPE_MEETUP_IN_KIND = 'meetup_in_kind'
+    TYPE_COMMUNITY_PARTNER = 'community_partner'
+    TYPE_CHOICES = (
+        (TYPE_CONFERENCE, 'Conference sponsorship package'),
+        (TYPE_DIVERSITY, 'Diversity & Scholarship Sponsor'),
+        (TYPE_MEETUP_IN_KIND, 'Local Meetup Host & In-Kind Sponsor'),
+        (TYPE_COMMUNITY_PARTNER, 'Community Partner'),
+    )
+    TIER_DIAMOND = 'diamond'
+    TIER_PLATINUM = 'platinum'
+    TIER_GOLD = 'gold'
+    TIER_SILVER = 'silver'
+    TIER_CHOICES = (
+        (TIER_DIAMOND, 'Diamond'),
+        (TIER_PLATINUM, 'Platinum'),
+        (TIER_GOLD, 'Gold'),
+        (TIER_SILVER, 'Silver'),
+    )
+
+    name = models.CharField(max_length=160, unique=True)
+    logo = models.ImageField(upload_to='sponsor-logos/', blank=True)
+    website_url = models.URLField(max_length=500, blank=True)
+    sponsorship_type = models.CharField(
+        max_length=24,
+        choices=TYPE_CHOICES,
+        default=TYPE_CONFERENCE,
+    )
+    package_tier = models.CharField(max_length=20, choices=TIER_CHOICES, blank=True)
+    is_community_sponsor = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    show_on_homepage = models.BooleanField(default=False)
+    show_on_community_page = models.BooleanField(default=False)
+    display_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ('display_order', 'name')
+
+    def __str__(self):
+        return self.name
+
+
 class Event(models.Model):
     CATEGORY_MEETUP = 'meetup'
     CATEGORY_CONFERENCE = 'conference'
@@ -312,8 +368,10 @@ class Event(models.Model):
     location = models.CharField(max_length=200, blank=True)
     map_url = models.URLField(max_length=500, blank=True)
     online_meeting_url = models.URLField(max_length=500, blank=True)
+    youtube_recording_url = models.URLField(max_length=500, blank=True)
     image_path = models.CharField(max_length=255, blank=True, default='images/community-learn.jpg')
     poster = models.ImageField(upload_to='event-posters/', blank=True)
+    sponsors = models.ManyToManyField(Sponsor, blank=True, related_name='events')
     is_published = models.BooleanField(default=False)
     show_on_homepage = models.BooleanField(default=False)
     ticket_type = models.CharField(max_length=10, choices=TICKET_TYPE_CHOICES, default=TICKET_TYPE_FREE)
@@ -345,6 +403,19 @@ class Event(models.Model):
         super().save(*args, **kwargs)
         if self.show_on_homepage:
             Event.objects.filter(show_on_homepage=True).exclude(pk=self.pk).update(show_on_homepage=False)
+
+
+class EventGalleryImage(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='gallery_images')
+    image = models.ImageField(upload_to='event-galleries/')
+    display_order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('display_order', 'id')
+
+    def __str__(self):
+        return f'{self.event.title} gallery photo {self.display_order + 1}'
 
 
 class TicketPackage(models.Model):

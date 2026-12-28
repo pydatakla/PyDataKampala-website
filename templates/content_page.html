@@ -205,6 +205,15 @@
     </section>
     {% endif %}
     {% endif %}
+    {% if community_page_sponsors %}
+    <section class="community-page-sponsors" aria-labelledby="community-page-sponsors-title">
+        <div class="community-page-sponsors-inner">
+            <p class="eyebrow eyebrow-blue">Supporting our community</p>
+            <h2 id="community-page-sponsors-title">Community sponsors</h2>
+            {% include 'partials/sponsor_list.html' with sponsors=community_page_sponsors %}
+        </div>
+    </section>
+    {% endif %}
 </main>
 
 {% include 'partials/site_footer.html' %}

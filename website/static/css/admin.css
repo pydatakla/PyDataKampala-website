@@ -1777,6 +1777,59 @@ color: #fff; }
     max-width: 480px;
 }
 
+.site-configuration-form {
+    display: grid;
+    gap: 14px;
+}
+
+.site-configuration-form label {
+    display: grid;
+    gap: 7px;
+    color: var(--admin-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.site-configuration-form input {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--admin-text);
+    font: inherit;
+}
+
+.site-configuration-form input[type="file"] {
+    max-width: 520px;
+}
+
+.site-configuration-form small {
+    color: var(--admin-muted);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.site-configuration-form .portal-primary-button {
+    justify-self: start;
+}
+
+.site-logo-preview {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    color: var(--admin-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.site-logo-preview img {
+    max-width: 220px;
+    max-height: 76px;
+    object-fit: contain;
+}
+
 @media (max-width: 640px) {
     .email-settings-page {
         padding: 0 0 20px;
@@ -1956,6 +2009,111 @@ color: #fff; }
     min-height: 100px;
 }
 
+.management-form input[type="checkbox"] {
+    width: 18px;
+    min-height: 18px;
+    padding: 0;
+}
+
+.management-form .checkbox-select-multiple {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.management-form .checkbox-select-multiple label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.portal-sponsor-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.portal-sponsor-logo {
+    width: 64px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.portal-current-sponsor-logo {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    color: var(--admin-muted);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.portal-current-sponsor-logo img {
+    max-width: 180px;
+    max-height: 72px;
+    object-fit: contain;
+}
+
+.management-event-gallery {
+    display: grid;
+    gap: 12px;
+    margin: 6px 0 0;
+    padding: 16px;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+}
+
+.management-event-gallery legend {
+    padding: 0 6px;
+    color: var(--admin-text);
+    font-weight: 800;
+}
+
+.management-event-gallery > p {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 12px;
+}
+
+.management-event-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.management-form .management-event-gallery-photo {
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+}
+
+.management-event-gallery-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.management-form .management-event-gallery-photo span {
+    display: flex;
+    padding: 8px;
+    align-items: center;
+    gap: 6px;
+}
+
+.management-form .management-event-gallery-photo input[type="checkbox"] {
+    width: 18px;
+    min-height: 18px;
+}
+
+.portal-sponsor-form-hint {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 12px;
+}
+
 .management-form-actions {
     display: flex;
     gap: 10px;
@@ -2016,6 +2174,10 @@ color: #fff; }
 @media (max-width: 800px) {
     .ticket-package-row {
         grid-template-columns: 1fr;
+    }
+
+    .management-event-gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

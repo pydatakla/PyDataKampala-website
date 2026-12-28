@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ mode }} sponsor | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><a href="{% url 'management_portal:sponsors' %}">Sponsors</a><span>/</span><span>{{ mode }}</span>{% endblock %}
+{% block content_title %}<h1>{{ mode }} sponsor</h1>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="management-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% if sponsor.logo %}
+    <div class="portal-current-sponsor-logo">
+        <span>Current logo</span>
+        <img src="{{ sponsor.logo.url }}" alt="{{ sponsor.name }}">
+    </div>
+    {% endif %}
+    {% for field in form %}
+    {% if field.name == 'publish_locations' %}
+    <fieldset class="portal-fieldset">
+        <legend>{{ field.label }}</legend>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+    </fieldset>
+    {% else %}
+    <label for="{{ field.id_for_label }}">
+        <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+    </label>
+    {% endif %}
+    {% endfor %}
+    <p class="portal-sponsor-form-hint">Event sponsors appear on an event page after you select them in that event’s Sponsors field.</p>
+    <div class="management-form-actions">
+        <button type="submit" class="portal-primary-button">Save sponsor</button>
+        <a class="management-secondary-button" href="{% url 'management_portal:sponsors' %}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

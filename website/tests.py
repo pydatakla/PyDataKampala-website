@@ -14,10 +14,16 @@ from django.test import override_settings
 from datetime import timedelta
 
 from .email_backend import GmailAPIEmailBackend, decrypt_refresh_token, decrypt_secret, encrypt_refresh_token, encrypt_secret
-from .models import Attendance, Event, FormSubmission, GmailAccountConnection, GmailOAuthClientConfiguration, MeetupAccountConnection, Page, ProposalSubmission, RSVP, TicketPackage, VolunteerSubmission, WebsiteForm, WebsiteFormField
+from .models import Attendance, Event, EventGalleryImage, FormSubmission, GmailAccountConnection, GmailOAuthClientConfiguration, MeetupAccountConnection, Page, ProposalSubmission, RSVP, SiteConfiguration, Sponsor, TicketPackage, VolunteerSubmission, WebsiteForm, WebsiteFormField
 
 
 class EventsPageTests(TestCase):
+    def test_resources_page_redirects_to_pydata_org(self):
+        response = self.client.get(reverse('resources'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], 'https://pydata.org/')
+
     def test_call_for_proposals_page_calendar_and_submission(self):
         event = Event.objects.create(
             title='Proposal calendar event',
@@ -72,6 +78,119 @@ class EventsPageTests(TestCase):
         self.assertContains(detail_response, 'Share a talk, workshop, or project idea')
         self.assertContains(detail_response, 'https://example.com/proposals')
         self.assertContains(detail_response, 'Submit a practical community talk.')
+
+    def test_event_sponsors_are_shown_on_event_detail(self):
+        event = Event.objects.create(
+            title='Sponsored event',
+            slug='sponsored-event',
+            summary='A community event.',
+            start_date=timezone.localdate() + timedelta(days=7),
+            is_published=True,
+        )
+        sponsor = Sponsor.objects.create(name='Event Sponsor', website_url='https://sponsor.example.com')
+        Sponsor.objects.create(name='Inactive Event Sponsor', is_active=False)
+        event.sponsors.add(sponsor)
+        event.sponsors.add(Sponsor.objects.get(name='Inactive Event Sponsor'))
+
+        response = self.client.get(reverse('event-detail', args=[event.slug]))
+
+        self.assertContains(response, 'Event sponsors')
+        self.assertContains(response, 'Event Sponsor')
+        self.assertContains(response, 'https://sponsor.example.com')
+        self.assertNotContains(response, 'Inactive Event Sponsor')
+
+    def test_past_physical_event_recap_shows_gallery_recording_and_events_link(self):
+        from PIL import Image
+
+        event = Event.objects.create(
+            title='Past physical event recap',
+            slug='past-physical-event-recap',
+            summary='A recap of an in-person event.',
+            start_date=timezone.localdate() - timedelta(days=3),
+            end_date=timezone.localdate() - timedelta(days=2),
+            event_type=Event.EVENT_TYPE_PHYSICAL,
+            youtube_recording_url='https://youtu.be/recap123',
+            is_published=True,
+        )
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='blue').save(image_buffer, format='PNG')
+        EventGalleryImage.objects.create(
+            event=event,
+            image=SimpleUploadedFile('recap-photo.png', image_buffer.getvalue(), content_type='image/png'),
+        )
+
+        recap_response = self.client.get(reverse('event-recap', args=[event.slug]))
+        events_response = self.client.get(reverse('events'))
+        detail_response = self.client.get(event.get_absolute_url())
+
+        self.assertEqual(recap_response.status_code, 200)
+        self.assertContains(recap_response, 'Event gallery')
+        self.assertContains(recap_response, 'Watch on YouTube')
+        self.assertContains(recap_response, event.youtube_recording_url)
+        self.assertContains(events_response, reverse('event-recap', args=[event.slug]))
+        self.assertRedirects(detail_response, reverse('event-recap', args=[event.slug]))
+
+    def test_past_published_event_without_media_shows_recap_empty_state(self):
+        event = Event.objects.create(
+            title='Past event without media',
+            slug='past-event-without-media',
+            summary='A community gathering with no recap media yet.',
+            start_date=timezone.localdate() - timedelta(days=3),
+            is_published=True,
+        )
+
+        response = self.client.get(reverse('event-recap', args=[event.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Photos and recording details have not been added yet.')
+
+    def test_nonphysical_event_recap_does_not_show_gallery_photos(self):
+        from PIL import Image
+
+        event = Event.objects.create(
+            title='Past online event recap',
+            slug='past-online-event-recap',
+            summary='A recording from an online event.',
+            start_date=timezone.localdate() - timedelta(days=3),
+            event_type=Event.EVENT_TYPE_ONLINE,
+            youtube_recording_url='https://www.youtube.com/watch?v=recap123',
+            is_published=True,
+        )
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='green').save(image_buffer, format='PNG')
+        EventGalleryImage.objects.create(
+            event=event,
+            image=SimpleUploadedFile('online-event-photo.png', image_buffer.getvalue(), content_type='image/png'),
+        )
+
+        response = self.client.get(reverse('event-recap', args=[event.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Event gallery')
+        self.assertContains(response, 'Watch on YouTube')
+
+    def test_sponsors_page_lists_sponsorship_options_and_active_sponsors(self):
+        Sponsor.objects.create(name='Active sponsor for page')
+        Sponsor.objects.create(name='Inactive sponsor for page', is_active=False)
+
+        response = self.client.get(reverse('sponsors'))
+
+        self.assertEqual(response.status_code, 200)
+        for label in ('Diamond', 'Platinum', 'Gold', 'Silver'):
+            self.assertContains(response, label)
+        self.assertContains(response, 'attendee resume access')
+        self.assertContains(response, 'financial aid, travel grants, and free tickets')
+        self.assertContains(response, 'Local Meetup Hosts &amp; In-Kind Sponsors')
+        self.assertContains(response, 'Diversity &amp; Scholarship Sponsors')
+        self.assertContains(response, 'Community Partners')
+        self.assertContains(response, 'Active sponsor for page')
+        self.assertNotContains(response, 'Inactive sponsor for page')
+
+    def test_homepage_links_to_sponsorship_options(self):
+        response = self.client.get(reverse('home'))
+
+        self.assertContains(response, f'href="{reverse("sponsors")}"')
+        self.assertContains(response, 'Become a sponsor')
 
     def test_events_page_lists_only_published_upcoming_events(self):
         today = timezone.localdate()
@@ -255,10 +374,161 @@ class ManagementPortalTests(TestCase):
         return user
 
     def test_management_routes_render(self):
-        for name in ('dashboard', 'events', 'attendance'):
+        for name in ('dashboard', 'events', 'attendance', 'sponsors'):
             with self.subTest(name=name):
                 response = self.client.get(reverse(f'management_portal:{name}'))
                 self.assertEqual(response.status_code, 200)
+                if name == 'dashboard':
+                    self.assertContains(response, f'href="{reverse("management_portal:sponsors")}"')
+                if name == 'events':
+                    self.assertContains(response, f'href="{reverse("management_portal:sponsors")}"')
+                    self.assertContains(response, 'class="active" href="/manage/events/"')
+                if name == 'sponsors':
+                    self.assertContains(response, f'href="{reverse("management_portal:events")}"')
+                    self.assertContains(response, 'class="active" href="/manage/sponsors/"')
+                    self.assertNotContains(response, 'class="portal-nav-link active" href="/manage/sponsors/"')
+
+    def test_event_portal_saves_and_removes_gallery_photos_and_youtube_recording(self):
+        from PIL import Image
+        from tempfile import TemporaryDirectory
+
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='orange').save(image_buffer, format='PNG')
+        image_content = image_buffer.getvalue()
+        edit_url = reverse('management_portal:event-edit', args=[self.event.pk])
+        event_data = {
+            'title': self.event.title,
+            'category': self.event.category,
+            'event_type': Event.EVENT_TYPE_PHYSICAL,
+            'summary': self.event.summary,
+            'description': '',
+            'start_date': self.event.start_date.isoformat(),
+            'start_time': '',
+            'end_date': '',
+            'end_time': '',
+            'location': '',
+            'map_url': '',
+            'online_meeting_url': '',
+            'youtube_recording_url': 'https://youtu.be/management123',
+            'is_published': 'on',
+            'ticket_type': Event.TICKET_TYPE_FREE,
+            'sponsors': [],
+            'call_for_proposals': '',
+            'proposal_url': '',
+            'proposal_deadline': '',
+            'proposal_description': '',
+        }
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                edit_url,
+                {
+                    **event_data,
+                    'gallery_images': [
+                        SimpleUploadedFile('event-photo.png', image_content, content_type='image/png'),
+                    ],
+                },
+            )
+
+            self.assertRedirects(response, reverse('management_portal:events'))
+            photo = EventGalleryImage.objects.get(event=self.event)
+            self.assertEqual(self.event.__class__.objects.get(pk=self.event.pk).youtube_recording_url, event_data['youtube_recording_url'])
+
+            removal_response = self.client.post(
+                edit_url,
+                {**event_data, 'remove_gallery_images': [str(photo.pk)]},
+            )
+
+            self.assertRedirects(removal_response, reverse('management_portal:events'))
+            self.assertFalse(EventGalleryImage.objects.filter(pk=photo.pk).exists())
+            self.assertFalse(photo.image.storage.exists(photo.image.name))
+
+    def test_event_portal_rejects_non_youtube_recording_link(self):
+        from management_portal.forms import EventManagementForm
+
+        form = EventManagementForm(data={
+            'youtube_recording_url': 'https://videos.example.com/event',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('youtube_recording_url', form.errors)
+
+    def test_sponsor_management_creates_sponsor_with_category(self):
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+
+        logo = BytesIO()
+        Image.new('RGB', (1, 1), color='blue').save(logo, format='PNG')
+        logo.seek(0)
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                reverse('management_portal:sponsor-add'),
+                {
+                    'name': 'Portal Community Sponsor',
+                    'category': 'community',
+                    'website_url': 'https://community.example.com',
+                    'sponsorship_type': Sponsor.TYPE_DIVERSITY,
+                    'package_tier': '',
+                    'is_active': 'on',
+                    'publish_locations': ['community'],
+                    'display_order': '1',
+                    'logo': SimpleUploadedFile('community-sponsor.png', logo.read(), content_type='image/png'),
+                },
+            )
+
+            self.assertRedirects(response, reverse('management_portal:sponsors'))
+            sponsor = Sponsor.objects.get(name='Portal Community Sponsor')
+            self.assertTrue(sponsor.is_community_sponsor)
+            self.assertTrue(sponsor.is_active)
+            self.assertTrue(sponsor.show_on_homepage)
+            self.assertTrue(sponsor.show_on_community_page)
+            self.assertEqual(sponsor.sponsorship_type, Sponsor.TYPE_DIVERSITY)
+            self.assertTrue(sponsor.logo.name)
+            sponsor_list_response = self.client.get(reverse('management_portal:sponsors'))
+            self.assertContains(sponsor_list_response, sponsor.name)
+            self.assertContains(sponsor_list_response, 'Diversity &amp; Scholarship Sponsor')
+            edit_event_response = self.client.get(
+                reverse('management_portal:event-edit', args=[self.event.pk])
+            )
+            self.assertContains(edit_event_response, 'name="sponsors"')
+
+    def test_sponsor_management_saves_conference_package_tier(self):
+        response = self.client.post(
+            reverse('management_portal:sponsor-add'),
+            {
+                'name': 'Platinum package sponsor',
+                'category': 'event',
+                'website_url': '',
+                'sponsorship_type': Sponsor.TYPE_CONFERENCE,
+                'package_tier': Sponsor.TIER_PLATINUM,
+                'is_active': 'on',
+                'publish_locations': [],
+                'display_order': '0',
+            },
+        )
+
+        self.assertRedirects(response, reverse('management_portal:sponsors'))
+        sponsor = Sponsor.objects.get(name='Platinum package sponsor')
+        self.assertEqual(sponsor.sponsorship_type, Sponsor.TYPE_CONFERENCE)
+        self.assertEqual(sponsor.package_tier, Sponsor.TIER_PLATINUM)
+
+    def test_sponsor_management_rejects_tier_for_nonconference_sponsorship(self):
+        response = self.client.post(
+            reverse('management_portal:sponsor-add'),
+            {
+                'name': 'Scholarship sponsor without conference package',
+                'category': 'community',
+                'website_url': '',
+                'sponsorship_type': Sponsor.TYPE_DIVERSITY,
+                'package_tier': Sponsor.TIER_GOLD,
+                'is_active': 'on',
+                'publish_locations': [],
+                'display_order': '0',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Sponsor.objects.filter(name='Scholarship sponsor without conference package').exists())
+        self.assertContains(response, 'Package tiers are only available for conference sponsorships.')
 
     def test_events_manager_can_manage_events_and_check_in_attendees(self):
         from management_portal.roles import EVENTS_MANAGER_ROLE
@@ -508,6 +778,8 @@ class ManagementPortalTests(TestCase):
     def test_email_settings_require_superuser(self):
         response = self.client.get(reverse('management_portal:email-settings'))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Contact details and logo')
+        self.assertContains(response, 'Public contact email')
         self.assertContains(response, 'Finish Gmail setup')
         self.assertContains(response, 'GMAIL_TOKEN_ENCRYPTION_KEY')
         self.assertContains(response, 'MEETUP_OAUTH_CLIENT_ID')
@@ -524,6 +796,45 @@ class ManagementPortalTests(TestCase):
         response = self.client.get(reverse('management_portal:email-settings'))
         self.assertEqual(response.status_code, 302)
         self.assertIn('/admin/login/', response['Location'])
+
+    def test_site_configuration_updates_public_logo_and_contact_details(self):
+        from PIL import Image
+        from tempfile import TemporaryDirectory
+
+        image_buffer = BytesIO()
+        Image.new('RGB', (4, 2), color='blue').save(image_buffer, format='PNG')
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                reverse('management_portal:email-settings'),
+                {
+                    'action': 'save_site_configuration',
+                    'contact_email': 'community@example.org',
+                    'contact_phone': '+256 700 111222',
+                    'contact_address': 'Kampala, Uganda',
+                    'logo': SimpleUploadedFile(
+                        'community-logo.png',
+                        image_buffer.getvalue(),
+                        content_type='image/png',
+                    ),
+                },
+            )
+
+            self.assertRedirects(response, reverse('management_portal:email-settings'))
+            configuration = SiteConfiguration.objects.get(pk=1)
+            self.assertEqual(configuration.contact_email, 'community@example.org')
+            self.assertEqual(configuration.contact_phone, '+256 700 111222')
+            self.assertEqual(configuration.contact_address, 'Kampala, Uganda')
+            self.assertTrue(configuration.logo.name)
+
+            home_response = self.client.get(reverse('home'))
+            self.assertContains(home_response, configuration.logo.url)
+            self.assertContains(home_response, 'mailto:community@example.org')
+            self.assertContains(home_response, '+256 700 111222')
+            self.assertContains(home_response, 'Kampala, Uganda')
+            self.assertContains(
+                self.client.get(reverse('sponsors')),
+                'mailto:community@example.org?subject=PyData%20Kampala%20sponsorship',
+            )
 
     @override_settings(
         MEETUP_OAUTH_CLIENT_ID='meetup-client-id',
@@ -1174,6 +1485,53 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'Upcoming')
         self.assertContains(response, 'community events.')
 
+    def test_home_page_lists_all_active_sponsors(self):
+        Sponsor.objects.create(
+            name='Homepage Sponsor',
+            is_community_sponsor=True,
+            show_on_homepage=True,
+        )
+        Sponsor.objects.create(name='Event-only Sponsor')
+        Sponsor.objects.create(
+            name='Inactive Sponsor',
+            is_community_sponsor=True,
+            is_active=False,
+            show_on_homepage=True,
+        )
+
+        response = self.client.get(reverse('home'))
+
+        self.assertContains(response, 'Community sponsors')
+        self.assertContains(response, 'Homepage Sponsor')
+        self.assertContains(response, 'Event-only Sponsor')
+        self.assertNotContains(response, 'Inactive Sponsor')
+
+    def test_community_page_lists_active_community_page_sponsors_only(self):
+        Sponsor.objects.create(name='Community Page Sponsor', show_on_community_page=True)
+        Sponsor.objects.create(name='Homepage-only Sponsor', show_on_homepage=True)
+
+        response = self.client.get(reverse('community'))
+
+        self.assertContains(response, 'Community sponsors')
+        self.assertContains(response, 'Community Page Sponsor')
+        self.assertNotContains(response, 'Homepage-only Sponsor')
+
+    def test_homepage_event_and_join_sections_are_ordered_and_reveal_enabled(self):
+        Sponsor.objects.create(name='Homepage Sponsor', show_on_homepage=True)
+
+        response = self.client.get(reverse('home'))
+        content = response.content.decode()
+        section_positions = [
+            content.index('id="upcoming-events"'),
+            content.index('id="join"'),
+            content.index('class="community-sponsors scroll-reveal-section"'),
+        ]
+
+        self.assertEqual(section_positions, sorted(section_positions))
+        self.assertContains(response, 'class="events-section join-section scroll-reveal-section"')
+        self.assertGreater(content.index('id="events"'), content.index('id="join"'))
+        self.assertContains(response, 'Explore ways to participate')
+
     def test_home_page_lists_published_upcoming_events(self):
         Event.objects.create(
             title='Community data workshop',
@@ -1228,6 +1586,51 @@ class ContentPageTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, 'content_page.html')
                 self.assertContains(response, heading)
+
+    def test_previous_event_slider_is_on_homepage_not_community_page(self):
+        today = timezone.localdate()
+        past_event = Event.objects.create(
+            title='Community archive event',
+            slug='community-archive-event',
+            summary='A published past community session.',
+            start_date=today - timedelta(days=3),
+            is_published=True,
+        )
+        Event.objects.create(
+            title='Unpublished archive event',
+            slug='unpublished-archive-event',
+            summary='A draft event.',
+            start_date=today - timedelta(days=2),
+            is_published=False,
+        )
+        Event.objects.create(
+            title='Upcoming archive event',
+            slug='upcoming-archive-event',
+            summary='A future event.',
+            start_date=today + timedelta(days=3),
+            is_published=True,
+        )
+
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Previous events')
+        self.assertContains(
+            response,
+            f'href="{reverse("event-recap", args=[past_event.slug])}"',
+        )
+        self.assertContains(response, past_event.title)
+        self.assertNotContains(response, 'Unpublished archive event')
+        self.assertNotContains(response, 'Upcoming archive event')
+        content = response.content.decode()
+        upcoming_section = content.index('id="upcoming-events"')
+        slider_section = content.index('class="community-event-slider"')
+        join_section = content.index('id="join"')
+        self.assertLess(upcoming_section, slider_section)
+        self.assertLess(content.index('Explore all events'), slider_section)
+        self.assertLess(slider_section, join_section)
+        community_response = self.client.get(reverse('community'))
+        self.assertNotContains(community_response, 'community-event-slider')
 
     def test_join_page_offers_real_ways_to_participate(self):
         response = self.client.get(reverse('join'))

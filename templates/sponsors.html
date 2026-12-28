@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Sponsor PyData Kampala{% endblock %}
+
+{% block content %}
+{% include 'partials/site_header.html' %}
+<main class="sponsorship-page">
+    <section class="sponsorship-hero">
+        <div class="sponsorship-inner">
+            <p class="eyebrow eyebrow-blue">Support data and Python in Kampala</p>
+            <h1>Help our community learn, connect, and grow.</h1>
+            <p>Partner with PyData Kampala to make welcoming events, practical learning, and opportunities in data more accessible across Uganda.</p>
+            <a class="button button-primary" href="mailto:{{ site_configuration.contact_email|default:'hello@pydatakampala.org' }}?subject=PyData%20Kampala%20sponsorship">Discuss a sponsorship <span aria-hidden="true">↗</span></a>
+        </div>
+    </section>
+
+    <section class="sponsorship-section" aria-labelledby="sponsorship-packages-title">
+        <div class="sponsorship-inner">
+            <p class="eyebrow eyebrow-blue">Conference packages</p>
+            <h2 id="sponsorship-packages-title">Sponsorship tiers</h2>
+            <p class="sponsorship-intro">Diamond, Platinum, Gold, and Silver packages offer different ways to support the conference. Final benefits can be agreed with the organizing team.</p>
+            <div class="sponsorship-card-grid">
+                <article class="sponsorship-card sponsorship-tier">
+                    <h3>Diamond</h3>
+                    <p>Top-tier visibility and opportunities to contribute to the conference program, including speaking or tutorial slots, expo space, attendee resume access, and multiple conference passes.</p>
+                </article>
+                <article class="sponsorship-card sponsorship-tier">
+                    <h3>Platinum</h3>
+                    <p>High-visibility support with opportunities such as speaking or tutorial slots, expo space, attendee resume access, and multiple conference passes.</p>
+                </article>
+                <article class="sponsorship-card sponsorship-tier">
+                    <h3>Gold</h3>
+                    <p>Brand visibility at the conference, with opportunities such as job board listings and other agreed recognition.</p>
+                </article>
+                <article class="sponsorship-card sponsorship-tier">
+                    <h3>Silver</h3>
+                    <p>Support the community and build brand visibility, with opportunities such as job board listings and other agreed recognition.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="sponsorship-section sponsorship-section-muted" aria-labelledby="partnership-options-title">
+        <div class="sponsorship-inner">
+            <p class="eyebrow eyebrow-blue">More ways to contribute</p>
+            <h2 id="partnership-options-title">Partnership options</h2>
+            <div class="sponsorship-card-grid sponsorship-partner-grid">
+                <article class="sponsorship-card">
+                    <h3>Diversity &amp; Scholarship Sponsors</h3>
+                    <p>Fund financial aid, travel grants, and free tickets so people underrepresented in technology can take part.</p>
+                </article>
+                <article class="sponsorship-card">
+                    <h3>Local Meetup Hosts &amp; In-Kind Sponsors</h3>
+                    <p>Provide a venue, food and drinks, equipment, or video recording support for local community events.</p>
+                </article>
+                <article class="sponsorship-card">
+                    <h3>Community Partners</h3>
+                    <p>Collaborate with PyData Kampala to share knowledge, connect people, and strengthen the local data community.</p>
+                </article>
+            </div>
+            <div class="sponsorship-contact">
+                <p>Interested in sponsoring or partnering with us? Tell us what you have in mind and we’ll discuss a good fit.</p>
+                <a class="button button-primary" href="mailto:{{ site_configuration.contact_email|default:'hello@pydatakampala.org' }}?subject=PyData%20Kampala%20sponsorship">Contact the organizing team <span aria-hidden="true">↗</span></a>
+            </div>
+        </div>
+    </section>
+
+    {% if sponsors %}
+    <section class="sponsorship-section" aria-labelledby="current-sponsors-title">
+        <div class="sponsorship-inner">
+            <p class="eyebrow eyebrow-blue">With thanks</p>
+            <h2 id="current-sponsors-title">Our sponsors and partners</h2>
+            {% include 'partials/sponsor_list.html' with sponsors=sponsors %}
+        </div>
+    </section>
+    {% endif %}
+</main>
+{% include 'partials/site_footer.html' %}
+{% endblock %}

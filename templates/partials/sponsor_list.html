@@ -1,0 +1,9 @@
+<ul class="community-sponsor-list">
+    {% for sponsor in sponsors %}
+    <li{% if sponsor.website_url %} class="has-link"{% endif %}>
+        {% if sponsor.website_url %}<a href="{{ sponsor.website_url }}" target="_blank" rel="noopener noreferrer">{% endif %}
+        {% if sponsor.logo %}<img src="{{ sponsor.logo.url }}" alt="{{ sponsor.name }}">{% else %}<span>{{ sponsor.name }}</span>{% endif %}
+        {% if sponsor.website_url %}</a>{% endif %}
+    </li>
+    {% endfor %}
+</ul>
