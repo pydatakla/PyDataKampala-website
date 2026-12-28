@@ -1,5 +1,6 @@
 {
   "buildCommand": "python manage.py collectstatic --noinput",
+  "outputDirectory": "staticfiles",
   "rewrites": [
     {
       "source": "/(.*)",

@@ -15,8 +15,8 @@ ephemeral.
 3. Configure the storage endpoint, bucket, credentials, region, and public
    media domain for your object-storage provider. Add the Gmail and Meetup
    credentials from `.env.example` if those integrations are enabled.
-4. Deploy. Vercel runs `collectstatic` during the build and routes requests to
-   `api/index.py`.
+4. Deploy. Vercel runs `collectstatic` during the build, publishes the generated
+   `staticfiles/` output directory, and routes requests to `api/index.py`.
 5. Run `python manage.py migrate` once with the production environment
    variables, then create a Django admin user. Do not run migrations at
    function startup.
