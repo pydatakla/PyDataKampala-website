@@ -2239,7 +2239,6 @@ class ContentPageTests(TestCase):
             'resources': 'Tools and ideas are better when knowledge is shared.',
             'join': 'Bring your curiosity. Help shape the community.',
             'meetups': 'Fresh ideas and shared learning, every month.',
-            'open-source': 'Use open tools to work on locally meaningful challenges.',
         }
 
         for page_name, heading in pages.items():
@@ -2249,6 +2248,17 @@ class ContentPageTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, 'content_page.html')
                 self.assertContains(response, heading)
+
+    def test_open_source_page_shows_under_development_content(self):
+        response = self.client.get(reverse('open-source'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Under development')
+        self.assertContains(response, 'A new home for local open-source work is taking shape.')
+        self.assertContains(response, 'What we’re working on')
+        self.assertContains(response, f'href="{reverse("join")}"')
+        self.assertContains(response, f'href="{reverse("meetups")}"')
+        self.assertNotContains(response, 'Contribute to R packages')
 
     def test_previous_event_slider_is_on_homepage_not_community_page(self):
         today = timezone.localdate()

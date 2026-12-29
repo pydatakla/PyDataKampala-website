@@ -1,19 +1,51 @@
 const menuToggle = document.getElementById('menu-toggle');
 const navigation = document.getElementById('navigation');
+const navigationBackdrop = document.querySelector('.navigation-backdrop');
+const siteHeader = document.querySelector('.site-header');
 
 if (menuToggle && navigation) {
-    menuToggle.addEventListener('click', () => {
-        const isOpen = navigation.classList.toggle('is-open');
+    const mobileNavigationMedia = window.matchMedia('(max-width: 800px)');
+    navigation.setAttribute('aria-hidden', String(mobileNavigationMedia.matches));
+
+    const setNavigationOpen = (isOpen, restoreFocus = false) => {
+        navigation.classList.toggle('is-open', isOpen);
+        navigation.setAttribute('aria-hidden', String(!isOpen && mobileNavigationMedia.matches));
         menuToggle.setAttribute('aria-expanded', String(isOpen));
         menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+        document.body.classList.toggle('menu-open', isOpen);
+        siteHeader?.classList.toggle('menu-open', isOpen);
+
+        if (restoreFocus) {
+            menuToggle.focus();
+        }
+    };
+
+    menuToggle.addEventListener('click', () => {
+        const isOpen = !navigation.classList.contains('is-open');
+        setNavigationOpen(isOpen);
+
+        if (isOpen) {
+            navigation.querySelector('a')?.focus();
+        }
     });
 
     navigation.addEventListener('click', (event) => {
         if (event.target instanceof Element && event.target.closest('a')) {
-            navigation.classList.remove('is-open');
-            menuToggle.setAttribute('aria-expanded', 'false');
-            menuToggle.setAttribute('aria-label', 'Open navigation');
+            setNavigationOpen(false);
         }
+    });
+
+    navigationBackdrop?.addEventListener('click', () => setNavigationOpen(false, true));
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && navigation.classList.contains('is-open')) {
+            setNavigationOpen(false, true);
+        }
+    });
+
+    mobileNavigationMedia.addEventListener('change', (event) => {
+        setNavigationOpen(false);
+        navigation.setAttribute('aria-hidden', String(event.matches));
     });
 }
 

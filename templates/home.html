@@ -73,37 +73,49 @@
     </section>
 
     <section id="upcoming-events" class="explore-section section-wrap scroll-reveal-section">
-        <div class="explore-heading scroll-reveal" data-reveal-direction="left">
-            <div>
-                <p class="eyebrow eyebrow-blue">Meet, learn, contribute</p>
-                <h2>Upcoming<br>community events.</h2>
+        <div class="explore-events-layout">
+            <div class="explore-events-main">
+                <div class="explore-heading scroll-reveal" data-reveal-direction="left">
+                    <div>
+                        <p class="eyebrow eyebrow-blue">Meet, learn, contribute</p>
+                        <h2>Upcoming<br>community events.</h2>
+                    </div>
+                    <p>Join a meetup, workshop, or hangout and connect with people working across Python, data, and open source.</p>
+                </div>
+                <div class="topic-list">
+                    {% if featured_event %}
+                    <a class="featured-event-row" href="{{ featured_event.get_absolute_url }}">
+                        <span class="topic-date">{{ featured_event.start_date|date:"d M" }}</span>
+                        <strong>{{ featured_event.title }}</strong>
+                        <small>{% if featured_event.location %}{{ featured_event.location }}{% else %}Featured community event{% endif %}</small>
+                        <span class="topic-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    {% endif %}
+                    {% for event in upcoming_events %}
+                    <a href="{{ event.get_absolute_url }}">
+                        <span class="topic-date">{{ event.start_date|date:"d M" }}</span>
+                        <strong>{{ event.title }}</strong>
+                        <small>{% if event.location %}{{ event.location }}{% else %}Community event{% endif %}</small>
+                        <span class="topic-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    {% empty %}
+                    <div class="topic-empty">
+                        <strong>No upcoming events listed yet.</strong>
+                        <small>Check back soon for the next PyData Kampala meetup.</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                <a class="page-home-link explore-link" href="{% url 'events' %}">Explore all events <span aria-hidden="true">↗</span></a>
             </div>
-            <p>Join a meetup, workshop, or hangout and connect with people working across Python, data, and open source.</p>
-        </div>
-        <div class="topic-list">
-            {% if featured_event %}
-            <a class="featured-event-row" href="{{ featured_event.get_absolute_url }}">
-                <span class="topic-date">{{ featured_event.start_date|date:"d M" }}</span>
-                <strong>{{ featured_event.title }}</strong>
-                <small>{% if featured_event.location %}{{ featured_event.location }}{% else %}Featured community event{% endif %}</small>
-                <span class="topic-arrow" aria-hidden="true">↗</span>
-            </a>
-            {% endif %}
-            {% for event in upcoming_events %}
-            <a href="{{ event.get_absolute_url }}">
-                <span class="topic-date">{{ event.start_date|date:"d M" }}</span>
-                <strong>{{ event.title }}</strong>
-                <small>{% if event.location %}{{ event.location }}{% else %}Community event{% endif %}</small>
-                <span class="topic-arrow" aria-hidden="true">↗</span>
-            </a>
-            {% empty %}
-            <div class="topic-empty">
-                <strong>No upcoming events listed yet.</strong>
-                <small>Check back soon for the next PyData Kampala meetup.</small>
+            <div class="explore-events-gallery scroll-reveal" data-reveal-direction="right" aria-label="PyData Kampala community events">
+                <figure class="explore-events-image explore-events-image-primary">
+                    <img src="{% static 'images/community-learn.jpg' %}" alt="Community members at a PyData Kampala meetup" loading="lazy">
+                </figure>
+                <figure class="explore-events-image explore-events-image-secondary">
+                    <img src="{% static 'images/community-build.jpg' %}" alt="PyData Kampala community collaborating" loading="lazy">
+                </figure>
             </div>
-            {% endfor %}
         </div>
-        <a class="page-home-link explore-link" href="{% url 'events' %}">Explore all events <span aria-hidden="true">↗</span></a>
         {% if previous_events %}
         <section class="community-event-slider" data-event-slider aria-label="Previous community events">
             <div class="community-event-slider-heading">
@@ -145,8 +157,7 @@
     <section id="join" class="events-section join-section scroll-reveal-section">
         <div class="events-inner">
             <div id="events" class="join-copy scroll-reveal" data-reveal-direction="left">
-                <p class="eyebrow">Meet, learn, contribute</p>
-                <h2>Good things happen when we get together.</h2>
+                <h1 class="join-heading">Meet, learn, contribute.</h1>
                 <p>Join a meetup, share a talk idea, or help shape the next community activity. There is more than one way to take part.</p>
                 <div class="join-message">
                     <p class="eyebrow">Your next step</p>

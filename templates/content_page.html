@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 {% if meetup_page %}<link rel="stylesheet" href="{% static 'css/meetups.css' %}?v=1">{% endif %}
-{% if join_page %}<link rel="stylesheet" href="{% static 'css/join.css' %}?v=1">{% endif %}
+{% if join_page %}<link rel="stylesheet" href="{% static 'css/join.css' %}?v=3">{% endif %}
 {% endblock %}
 
 {% block extra_styles %}
@@ -15,7 +15,7 @@
 {% block content %}
 {% include 'partials/site_header.html' %}
 
-<main class="content-page{% if built_page %} built-page{% endif %}{% if meetup_page %} meetups-page{% endif %}{% if join_page %} join-page{% endif %}"{% if built_page %} style="--builder-primary: {{ page.theme_primary }}; --builder-accent: {{ page.theme_accent }}; --builder-background: {{ page.theme_background }}"{% endif %}>
+<main class="content-page{% if built_page %} built-page{% endif %}{% if meetup_page %} meetups-page{% endif %}{% if join_page %} join-page{% endif %}{% if open_source_page %} open-source-under-development{% endif %}"{% if built_page %} style="--builder-primary: {{ page.theme_primary }}; --builder-accent: {{ page.theme_accent }}; --builder-background: {{ page.theme_background }}"{% endif %}>
     {% if page_preview %}
     <div class="builder-preview-notice">
         <strong>Page preview</strong>
@@ -27,7 +27,29 @@
         {% endif %}
     </div>
     {% endif %}
-    {% if built_page and page.code_mode %}
+    {% if open_source_page %}
+    <section class="under-development-section" aria-labelledby="under-development-title">
+        <div class="under-development-inner">
+            <div class="under-development-copy">
+                <p class="under-development-status">Under development</p>
+                <h1 id="under-development-title">A new home for local open-source work is taking shape.</h1>
+                <p>We’re building a place to discover community projects, explore locally relevant datasets, and find ways to contribute. Check back soon to see what the community is creating.</p>
+                <div class="under-development-actions">
+                    <a class="button button-primary" href="{% url 'join' %}">Get involved <span aria-hidden="true">↗</span></a>
+                    <a class="under-development-secondary-link" href="{% url 'meetups' %}">Explore meetups <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+            <aside class="under-development-preview" aria-label="What we’re working on">
+                <p class="eyebrow">What we’re working on</p>
+                <ul>
+                    <li><span>01</span><strong>Community projects</strong></li>
+                    <li><span>02</span><strong>Local datasets</strong></li>
+                    <li><span>03</span><strong>Ways to contribute</strong></li>
+                </ul>
+            </aside>
+        </div>
+    </section>
+    {% elif built_page and page.code_mode %}
     {% if page.custom_html %}<section class="page-custom-code">{{ page.custom_html|sanitize_custom_html }}</section>{% endif %}
     {% else %}
     <section class="page-hero">
@@ -53,39 +75,54 @@
     </section>
 
     {% if join_page %}
-    <section class="join-options-section" id="ways-to-join" aria-labelledby="join-options-title">
+    <section class="join-options-section scroll-reveal-section" id="ways-to-join" aria-labelledby="join-options-title">
         <div class="join-options-inner">
-            <div class="join-options-heading">
+            <div class="join-options-heading scroll-reveal" data-reveal-direction="up">
                 <p class="eyebrow">Start where you are</p>
                 <h2 id="join-options-title">There’s more than one way to get involved.</h2>
                 <p>Come to learn, bring something to share, or help build a welcoming data community. Choose a first step that feels right for you.</p>
             </div>
             <div class="join-options-grid">
-                <a class="join-option-card" href="{% url 'meetups' %}">
+                <a class="join-option-card scroll-reveal" data-reveal-direction="up" href="{% url 'meetups' %}">
+                    <span class="join-option-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="20" rx="3"></rect><path d="M10 4v6M22 4v6M5 13h22M11 18h4M11 22h8"></path></svg>
+                    </span>
                     <span class="join-option-number">01 / ATTEND</span>
                     <h3>Come to a meetup</h3>
                     <p>Meet local data practitioners, learn something new, and join the conversation—no experience level required.</p>
                     <span class="join-option-link">Explore upcoming meetups <span aria-hidden="true">↗</span></span>
                 </a>
-                <a class="join-option-card" href="{% url 'submit-proposal' %}">
+                <a class="join-option-card scroll-reveal" data-reveal-direction="up" href="{% url 'submit-proposal' %}">
+                    <span class="join-option-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="4" width="8" height="16" rx="4"></rect><path d="M8 15a8 8 0 0 0 16 0M16 23v5M11 28h10"></path></svg>
+                    </span>
                     <span class="join-option-number">02 / SHARE</span>
                     <h3>Give a talk or demo</h3>
                     <p>Share a project, a technique, or a lesson learned. Short talks and first-time speakers are welcome.</p>
                     <span class="join-option-link">Propose a session <span aria-hidden="true">↗</span></span>
                 </a>
-                <a class="join-option-card" href="{% url 'open-source' %}">
+                <a class="join-option-card scroll-reveal" data-reveal-direction="up" href="{% url 'open-source' %}">
+                    <span class="join-option-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 10-6 6 6 6M21 10l6 6-6 6M18 7l-4 18"></path></svg>
+                    </span>
                     <span class="join-option-number">03 / BUILD</span>
                     <h3>Build in the open</h3>
                     <p>Collaborate on open-source tools, explore local datasets, and work on challenges that matter.</p>
                     <span class="join-option-link">Explore projects <span aria-hidden="true">↗</span></span>
                 </a>
-                <a class="join-option-card" href="{% url 'community' %}">
+                <a class="join-option-card scroll-reveal" data-reveal-direction="up" href="{% url 'community' %}">
+                    <span class="join-option-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="4"></circle><circle cx="23" cy="13" r="3"></circle><path d="M4 26v-2a8 8 0 0 1 16 0v2M21 20a6 6 0 0 1 7 6"></path></svg>
+                    </span>
                     <span class="join-option-number">04 / HELP SHAPE</span>
                     <h3>Grow the community</h3>
                     <p>Suggest a topic, welcome someone new, or help make a future meetup more useful and inclusive.</p>
                     <span class="join-option-link">Meet the community <span aria-hidden="true">↗</span></span>
                 </a>
-                <a class="join-option-card" href="{% url 'volunteer' %}">
+                <a class="join-option-card scroll-reveal" data-reveal-direction="up" href="{% url 'volunteer' %}">
+                    <span class="join-option-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27s-11-6.7-11-14a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 7.3-11 14-11 14Z"></path><path d="M11 16h3l2-4 3 8 2-4h2"></path></svg>
+                    </span>
                     <span class="join-option-number">05 / VOLUNTEER</span>
                     <h3>Participate as a volunteer</h3>
                     <p>Contribute your time and skills to support community meetups, outreach, events, and local projects.</p>
@@ -161,7 +198,20 @@
             {% elif component.type == 'cards' %}
             <div class="page-card-grid">
                 {% for section in page_sections %}
-                <article class="page-card"><span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span><h3>{{ section.title }}</h3><p>{{ section.description }}</p></article>
+                <article class="page-card page-card-with-image{% if built_page %} scroll-reveal-section{% endif %}">
+                    {% if forloop.counter|divisibleby:3 %}
+                    <img class="page-card-image" src="{% static 'images/community-build.jpg' %}" alt="PyData Kampala members collaborating">
+                    {% elif forloop.counter|divisibleby:2 %}
+                    <img class="page-card-image" src="{% static 'images/community-share.jpg' %}" alt="PyData Kampala community members">
+                    {% else %}
+                    <img class="page-card-image" src="{% static 'images/community-learn.jpg' %}" alt="Community members learning together">
+                    {% endif %}
+                    <div class="page-card-copy">
+                        <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
+                        <h3>{{ section.title }}</h3>
+                        <p>{{ section.description }}</p>
+                    </div>
+                </article>
                 {% endfor %}
             </div>
             {% elif component.type == 'callout' %}
@@ -183,18 +233,36 @@
         <div class="page-card-grid">
             {% if built_page %}
             {% for section in page_sections %}
-                <article class="page-card">
-                    <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
-                    <h3>{{ section.title }}</h3>
-                    <p>{{ section.description }}</p>
+                <article class="page-card page-card-with-image{% if built_page %} scroll-reveal-section{% endif %}">
+                    {% if forloop.counter|divisibleby:3 %}
+                    <img class="page-card-image" src="{% static 'images/community-build.jpg' %}" alt="PyData Kampala members collaborating">
+                    {% elif forloop.counter|divisibleby:2 %}
+                    <img class="page-card-image" src="{% static 'images/community-share.jpg' %}" alt="PyData Kampala community members">
+                    {% else %}
+                    <img class="page-card-image" src="{% static 'images/community-learn.jpg' %}" alt="Community members learning together">
+                    {% endif %}
+                    <div class="page-card-copy">
+                        <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
+                        <h3>{{ section.title }}</h3>
+                        <p>{{ section.description }}</p>
+                    </div>
                 </article>
             {% endfor %}
             {% else %}
             {% for section in page_sections %}
-                <article class="page-card">
-                    <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
-                    <h3>{{ section.title }}</h3>
-                    <p>{{ section.description }}</p>
+                <article class="page-card page-card-with-image{% if built_page %} scroll-reveal-section{% endif %}">
+                    {% if forloop.counter|divisibleby:3 %}
+                    <img class="page-card-image" src="{% static 'images/community-build.jpg' %}" alt="PyData Kampala members collaborating">
+                    {% elif forloop.counter|divisibleby:2 %}
+                    <img class="page-card-image" src="{% static 'images/community-share.jpg' %}" alt="PyData Kampala community members">
+                    {% else %}
+                    <img class="page-card-image" src="{% static 'images/community-learn.jpg' %}" alt="Community members learning together">
+                    {% endif %}
+                    <div class="page-card-copy">
+                        <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
+                        <h3>{{ section.title }}</h3>
+                        <p>{{ section.description }}</p>
+                    </div>
                 </article>
             {% endfor %}
             {% endif %}

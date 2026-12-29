@@ -258,6 +258,8 @@ def content_page(request, page_slug):
             'join_page': True,
             'meetup_group_url': f'https://www.meetup.com/{settings.MEETUP_GROUP_URLNAME}/',
         })
+    if page_slug == 'open-source':
+        context['open_source_page'] = True
     if page_slug == 'community':
         context['community_page'] = True
         context['community_page_sponsors'] = Sponsor.objects.filter(
