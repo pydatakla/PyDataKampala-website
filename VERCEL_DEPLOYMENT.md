@@ -12,8 +12,13 @@ ephemeral.
    pooled connection string for `ASSETS_DATABASE_URL` or `DATABASE_URL`; Django
    also accepts the provided `ASSETS_POSTGRES_URL` and Prisma URL as fallbacks.
    The unpooled URL is intended for one-off migration commands. Set
-   `DJANGO_SECRET_KEY` to a generated secret. Add the actual Vercel and
-   custom-domain hostnames to the host and CSRF variables.
+   `DJANGO_SECRET_KEY` to a generated secret in Vercel's Project Settings >
+   Environment Variables (a local `.env` value is not deployed). Generate one
+   locally with
+   `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`;
+   add it for every environment serving the app, then redeploy. Do not commit
+   the generated value. Add the actual Vercel and custom-domain hostnames to
+   the host and CSRF variables.
 3. Configure the storage endpoint, bucket, credentials, region, and public
    media domain for your object-storage provider. The app accepts either the
    `ASSETS_AWS_*` or standard AWS credential/endpoint/region names, but still
