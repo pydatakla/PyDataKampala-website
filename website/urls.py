@@ -1,7 +1,13 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 
 urlpatterns = [
+    path(
+        'favicon.ico',
+        RedirectView.as_view(url='/static/images/pydata.png', permanent=True),
+        name='favicon',
+    ),
     path('', views.home, name='home'),
     path('pages/<slug:slug>/', views.website_page, name='website-page'),
     path('about/', views.content_page, {'page_slug': 'about'}, name='about'),

@@ -41,6 +41,12 @@ class EnvironmentAliasTests(SimpleTestCase):
 
 
 class EventsPageTests(TestCase):
+    def test_favicon_route_redirects_to_existing_site_icon(self):
+        response = self.client.get('/favicon.ico')
+
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['Location'], '/static/images/pydata.png')
+
     def test_resources_page_redirects_to_pydata_org(self):
         response = self.client.get(reverse('resources'))
 

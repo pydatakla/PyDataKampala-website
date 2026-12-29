@@ -11,7 +11,8 @@ ephemeral.
    from `.env.example` to the Production and Preview environments. Use Neon’s
    pooled connection string for `ASSETS_DATABASE_URL` or `DATABASE_URL`; Django
    also accepts the provided `ASSETS_POSTGRES_URL` and Prisma URL as fallbacks.
-   The unpooled URL is intended for one-off migration commands. Set
+   `manage.py migrate` selects `DATABASE_URL_UNPOOLED` or
+   `ASSETS_DATABASE_URL_UNPOOLED` when available. Set
    `DJANGO_SECRET_KEY` to a generated secret. Add the actual Vercel and
    custom-domain hostnames to the host and CSRF variables.
 3. Configure the storage endpoint, credentials, region, and public media domain

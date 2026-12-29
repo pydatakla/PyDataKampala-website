@@ -113,14 +113,28 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
-DATABASE_URL = _environment_value(
+DATABASE_URL_NAMES = (
+    (
+        'ASSETS_DATABASE_URL_UNPOOLED',
+        'DATABASE_URL_UNPOOLED',
+        'ASSETS_POSTGRES_URL_NON_POOLING',
+        'POSTGRES_URL_NON_POOLING',
+    )
+    if len(sys.argv) > 1 and sys.argv[1] == 'migrate'
+    else ()
+) + (
     'ASSETS_DATABASE_URL',
-    'ASSETS_POSTGRES_URL',
-    'ASSETS_POSTGRES_PRISMA_URL',
     'DATABASE_URL',
+    'ASSETS_POSTGRES_URL',
+    'POSTGRES_URL',
+    'ASSETS_POSTGRES_PRISMA_URL',
+    'POSTGRES_PRISMA_URL',
     'ASSETS_DATABASE_URL_UNPOOLED',
+    'DATABASE_URL_UNPOOLED',
     'ASSETS_POSTGRES_URL_NON_POOLING',
+    'POSTGRES_URL_NON_POOLING',
 )
+DATABASE_URL = _environment_value(*DATABASE_URL_NAMES)
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
