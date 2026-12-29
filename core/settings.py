@@ -35,16 +35,19 @@ if not SECRET_KEY:
         raise ImproperlyConfigured('DJANGO_SECRET_KEY must be configured outside development.')
 
 VERCEL_URL = os.environ.get('VERCEL_URL', '').strip()
+VERCEL_PROJECT_PRODUCTION_URL = os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', '').strip()
+PROJECT_VERCEL_HOST = 'pydatakampala-website.vercel.app'
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(
         'DJANGO_ALLOWED_HOSTS',
-        'localhost,127.0.0.1,testserver',
+        f'localhost,127.0.0.1,testserver,{PROJECT_VERCEL_HOST}',
     ).split(',')
     if host.strip()
 ]
-if VERCEL_URL and VERCEL_URL not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(VERCEL_URL)
+for vercel_host in (VERCEL_URL, VERCEL_PROJECT_PRODUCTION_URL, PROJECT_VERCEL_HOST):
+    if vercel_host and vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(vercel_host)
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()

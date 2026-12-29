@@ -18,6 +18,11 @@ from .models import Attendance, Event, EventGalleryImage, FormSubmission, GmailA
 
 
 class EnvironmentAliasTests(SimpleTestCase):
+    def test_project_vercel_hostname_is_allowed(self):
+        from django.conf import settings
+
+        self.assertIn('pydatakampala-website.vercel.app', settings.ALLOWED_HOSTS)
+
     def test_asset_environment_aliases_prefer_nonempty_values(self):
         from core.settings import _environment_value
 
