@@ -14,13 +14,13 @@ ephemeral.
    The unpooled URL is intended for one-off migration commands. Set
    `DJANGO_SECRET_KEY` to a generated secret. Add the actual Vercel and
    custom-domain hostnames to the host and CSRF variables.
-3. Configure the storage endpoint, bucket, credentials, region, and public
-   media domain for your object-storage provider. The app accepts either the
-   `ASSETS_AWS_*` or standard AWS credential/endpoint/region names, but still
-   requires `OBJECT_STORAGE_BUCKET`. Add the Gmail and Meetup credentials from
-   `.env.example` if those integrations are enabled. To import event gallery
-   photos from public Google Drive folders, enable the Google Drive API and set
-   `GOOGLE_DRIVE_API_KEY` in the Vercel environment.
+3. Configure the storage endpoint, credentials, region, and public media domain
+   for your object-storage provider. The app accepts either the `ASSETS_AWS_*`
+   or standard AWS credential/endpoint/region names. The bucket defaults to
+   `assets`; set `OBJECT_STORAGE_BUCKET` to override it. Add the Gmail and
+   Meetup credentials from `.env.example` if those integrations are enabled.
+   To import event gallery photos from public Google Drive folders, enable the
+   Google Drive API and set `GOOGLE_DRIVE_API_KEY` in the Vercel environment.
 4. The `ASSETS_NEON_*`, `ASSETS_PG*`, and `ASSETS_VITE_NEON_AUTH_URL` entries
    document optional values supplied by the Neon/Vercel integrations. This
    Django app currently consumes the database URL and AWS aliases only; do not

@@ -193,9 +193,10 @@ STORAGES = {
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-OBJECT_STORAGE_BUCKET = os.environ.get('OBJECT_STORAGE_BUCKET', '').strip()
-if not DEBUG and not IS_COLLECTSTATIC and not OBJECT_STORAGE_BUCKET:
-    raise ImproperlyConfigured('OBJECT_STORAGE_BUCKET must be configured outside development.')
+OBJECT_STORAGE_BUCKET = _environment_value(
+    'OBJECT_STORAGE_BUCKET',
+    default='assets',
+)
 
 if OBJECT_STORAGE_BUCKET:
     storage_options = {
