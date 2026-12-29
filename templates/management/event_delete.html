@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block title %}Delete event | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><a href="{% url 'management_portal:events' %}">Events</a><span>/</span><span>Delete event</span>{% endblock %}
+{% block content_title %}<h1>Delete event</h1>{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            <h2>Delete {{ event.title }}?</h2>
+            <p>This permanently deletes the event, its ticket packages, registrations, attendance records, event photo, and speaker photo. This action cannot be undone.</p>
+            <form method="post" class="management-form-actions">
+                {% csrf_token %}
+                <button type="submit" class="portal-delete-button">Delete event</button>
+                <a class="management-secondary-button" href="{% url 'management_portal:events' %}">Cancel</a>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

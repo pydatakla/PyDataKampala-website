@@ -139,6 +139,13 @@
         <a class="management-secondary-button" href="{% url 'admin:website_rsvp_add' %}">＋ Add RSVP</a>
     </div>
 </nav>
+{% elif cl.opts.model_name == 'page' and user.is_superuser %}
+<nav class="management-secondary-nav content-manager-secondary-nav" aria-label="Content Manager">
+    <div class="management-secondary-tabs">
+        <a class="active" href="{% url 'admin:website_page_changelist' %}">Website Content</a>
+        <a href="{% url 'management_portal:website-builder' %}">Website Builder</a>
+    </div>
+</nav>
 {% endif %}
 {% endblock %}
 

@@ -1,0 +1,20 @@
+<div class="portal-row-actions">
+    {% if can_manage_events %}
+    <a class="portal-icon-action" href="{% url 'management_portal:event-attendance' event.pk %}" aria-label="Attendance for {{ event.title }}" title="Attendance">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </a>
+    <a class="portal-icon-action" href="{% url 'management_portal:event-tickets' event.pk %}" aria-label="Ticket list for {{ event.title }}" title="Ticket list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6V5Z"/><path d="M13 8v2m0 4v2"/></svg>
+    </a>
+    <a class="portal-icon-action" href="{% url 'management_portal:event-edit' event.pk %}" aria-label="Edit {{ event.title }}" title="Edit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.83 2.83 0 0 0-4-4L4 15l-1 5Z"/></svg>
+    </a>
+    <a class="portal-icon-action portal-icon-action-danger" href="{% url 'management_portal:event-delete' event.pk %}" aria-label="Delete {{ event.title }}" title="Delete">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/></svg>
+    </a>
+    {% else %}
+    <a class="portal-icon-action" href="{% url 'event-detail' event.slug %}" aria-label="View {{ event.title }}" title="View event">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </a>
+    {% endif %}
+</div>

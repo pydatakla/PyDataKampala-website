@@ -3,7 +3,7 @@ import base64
 import json
 from unittest.mock import MagicMock, patch
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.core import mail
@@ -15,6 +15,29 @@ from datetime import timedelta
 
 from .email_backend import GmailAPIEmailBackend, decrypt_refresh_token, decrypt_secret, encrypt_refresh_token, encrypt_secret
 from .models import Attendance, Event, EventGalleryImage, FormSubmission, GmailAccountConnection, GmailOAuthClientConfiguration, MeetupAccountConnection, Page, ProposalSubmission, RSVP, SiteConfiguration, Sponsor, TicketPackage, VolunteerSubmission, WebsiteForm, WebsiteFormField
+
+
+class EnvironmentAliasTests(SimpleTestCase):
+    def test_asset_environment_aliases_prefer_nonempty_values(self):
+        from core.settings import _environment_value
+
+        with patch.dict('os.environ', {
+            'ASSETS_DATABASE_URL': ' postgresql://assets/db ',
+            'DATABASE_URL': 'postgresql://standard/db',
+        }):
+            self.assertEqual(
+                _environment_value('ASSETS_DATABASE_URL', 'DATABASE_URL'),
+                'postgresql://assets/db',
+            )
+
+        with patch.dict('os.environ', {
+            'ASSETS_DATABASE_URL': ' ',
+            'DATABASE_URL': ' postgresql://standard/db ',
+        }):
+            self.assertEqual(
+                _environment_value('ASSETS_DATABASE_URL', 'DATABASE_URL'),
+                'postgresql://standard/db',
+            )
 
 
 class EventsPageTests(TestCase):
@@ -99,6 +122,68 @@ class EventsPageTests(TestCase):
         self.assertContains(response, 'https://sponsor.example.com')
         self.assertNotContains(response, 'Inactive Event Sponsor')
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_event_detail_highlights_cover_speaker_topics_and_booking(self):
+        from PIL import Image
+        from tempfile import TemporaryDirectory
+
+        cover_buffer = BytesIO()
+        Image.new('RGB', (4, 3), color='navy').save(cover_buffer, format='PNG')
+        speaker_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='gold').save(speaker_buffer, format='PNG')
+        start_date = timezone.localdate() + timedelta(days=14)
+        event = Event.objects.create(
+            title='Data storytelling workshop',
+            summary='Learn to make your findings clear.',
+            description='Bring a laptop and a dataset.\n\nWe will build a short narrative.',
+            category=Event.CATEGORY_WEEKLY_HANGOUT,
+            event_type=Event.EVENT_TYPE_PHYSICAL,
+            topics='Data visualization, Communication',
+            start_date=start_date,
+            end_date=start_date,
+            start_time='10:00',
+            end_time='12:00',
+            location='Kampala Innovation Village',
+            map_url='https://maps.example.com/event',
+            speaker_name='Dr. Ada N. Data',
+            speaker_title='Research Scientist',
+            speaker_bio='She helps teams tell better stories with data.',
+            is_published=True,
+        )
+
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            event.poster = SimpleUploadedFile(
+                'event-cover.png',
+                cover_buffer.getvalue(),
+                content_type='image/png',
+            )
+            event.speaker_photo = SimpleUploadedFile(
+                'speaker.png',
+                speaker_buffer.getvalue(),
+                content_type='image/png',
+            )
+            event.save()
+            response = self.client.get(reverse('event-detail', args=[event.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Weekly Hangouts')
+        self.assertContains(response, 'Reserve your spot')
+        self.assertContains(response, 'id="event-rsvp"')
+        self.assertContains(response, 'Kampala Innovation Village')
+        self.assertContains(response, 'View map')
+        self.assertContains(response, 'Data visualization')
+        self.assertContains(response, 'Communication')
+        self.assertContains(response, 'Featured speaker')
+        self.assertContains(response, 'Dr. Ada N. Data')
+        self.assertContains(response, 'Research Scientist')
+        response_html = response.content.decode()
+        self.assertLess(response_html.index('Featured speaker'), response_html.index('About this event'))
+        self.assertContains(response, 'event-cover.png')
+        self.assertContains(response, 'speaker.png')
+
     def test_past_physical_event_recap_shows_gallery_recording_and_events_link(self):
         from PIL import Image
 
@@ -109,6 +194,7 @@ class EventsPageTests(TestCase):
             start_date=timezone.localdate() - timedelta(days=3),
             end_date=timezone.localdate() - timedelta(days=2),
             event_type=Event.EVENT_TYPE_PHYSICAL,
+            post_event_recap='We welcomed the community for a hands-on session.\n\nAttendees shared projects and ideas.',
             youtube_recording_url='https://youtu.be/recap123',
             is_published=True,
         )
@@ -125,6 +211,8 @@ class EventsPageTests(TestCase):
 
         self.assertEqual(recap_response.status_code, 200)
         self.assertContains(recap_response, 'Event gallery')
+        self.assertContains(recap_response, 'We welcomed the community for a hands-on session.')
+        self.assertContains(recap_response, 'Attendees shared projects and ideas.')
         self.assertContains(recap_response, 'Watch on YouTube')
         self.assertContains(recap_response, event.youtube_recording_url)
         self.assertContains(events_response, reverse('event-recap', args=[event.slug]))
@@ -388,6 +476,107 @@ class ManagementPortalTests(TestCase):
                     self.assertContains(response, 'class="active" href="/manage/sponsors/"')
                     self.assertNotContains(response, 'class="portal-nav-link active" href="/manage/sponsors/"')
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_content_manager_has_tabs_and_sidebar_actions(self):
+        response = self.client.get(reverse('management_portal:website-builder'))
+        content = response.content.decode()
+
+        self.assertContains(response, '>Content Manager</span>')
+        sidebar = content[content.index('<aside id="portal-sidebar"'):content.index('</aside>')]
+        self.assertIn('class="portal-nav-link active"', sidebar)
+        self.assertIn('href="%s">＋ Add page</a>' % reverse('management_portal:page-builder-add'), sidebar)
+        self.assertIn('href="%s">＋ Add form</a>' % reverse('management_portal:form-builder-add'), sidebar)
+        self.assertContains(response, 'aria-label="Content Manager"')
+        self.assertContains(response, 'class="active" href="%s">Website Builder</a>' % reverse('management_portal:website-builder'))
+        self.assertNotContains(response, 'management-toolbar')
+
+        website_content_response = self.client.get(reverse('admin:website_page_changelist'))
+        self.assertEqual(website_content_response.status_code, 200)
+        self.assertContains(website_content_response, 'class="active" href="%s">Website Content</a>' % reverse('admin:website_page_changelist'))
+        self.assertContains(website_content_response, 'href="%s">Website Builder</a>' % reverse('management_portal:website-builder'))
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_logout_page_has_centered_brand_and_sign_in_link(self):
+        response = self.client.post(reverse('admin:logout'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="logged-out"')
+        self.assertContains(response, 'class="portal-logout-card"')
+        self.assertContains(response, 'class="portal-logout-logo"')
+        self.assertContains(response, 'href="%s">Log in again</a>' % reverse('admin:login'))
+        self.assertContains(response, 'href="/">Return to PyData Kampala</a>')
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_event_management_rows_use_accessible_action_icons(self):
+        for route_name in ('dashboard', 'events'):
+            response = self.client.get(reverse(f'management_portal:{route_name}'))
+            self.assertContains(response, f'aria-label="Attendance for {self.event.title}"')
+            self.assertContains(response, f'aria-label="Edit {self.event.title}"')
+            self.assertContains(response, f'aria-label="Delete {self.event.title}"')
+            self.assertContains(response, 'aria-label="View website"')
+            self.assertContains(response, 'aria-label="Log out"')
+            self.assertContains(response, '<svg viewBox="0 0 24 24" aria-hidden="true">')
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_event_admin_change_page_renders_prepopulated_slug_field(self):
+        response = self.client.get(reverse('admin:website_event_change', args=[self.event.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="slug"')
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_event_delete_requires_post_and_removes_related_data_and_gallery_file(self):
+        from PIL import Image
+        from tempfile import TemporaryDirectory
+
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='red').save(image_buffer, format='PNG')
+        ticket = TicketPackage.objects.create(event=self.event, name='General')
+        rsvp = RSVP.objects.create(
+            event=self.event,
+            ticket_package=ticket,
+            full_name='Event attendee',
+            email='attendee@example.com',
+        )
+        delete_url = reverse('management_portal:event-delete', args=[self.event.pk])
+
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            photo = EventGalleryImage.objects.create(
+                event=self.event,
+                image=SimpleUploadedFile('delete-event.png', image_buffer.getvalue(), content_type='image/png'),
+            )
+            photo_name = photo.image.name
+
+            confirmation = self.client.get(delete_url)
+            self.assertEqual(confirmation.status_code, 200)
+            self.assertContains(confirmation, 'This action cannot be undone.')
+            self.assertTrue(Event.objects.filter(pk=self.event.pk).exists())
+
+            response = self.client.post(delete_url)
+
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response['Location'], reverse('management_portal:events'))
+            self.assertFalse(Event.objects.filter(pk=self.event.pk).exists())
+            self.assertFalse(RSVP.objects.filter(pk=rsvp.pk).exists())
+            self.assertFalse(TicketPackage.objects.filter(pk=ticket.pk).exists())
+            self.assertFalse(EventGalleryImage.objects.filter(pk=photo.pk).exists())
+            self.assertFalse(photo.image.storage.exists(photo_name))
+
     def test_event_portal_saves_and_removes_gallery_photos_and_youtube_recording(self):
         from PIL import Image
         from tempfile import TemporaryDirectory
@@ -395,62 +584,131 @@ class ManagementPortalTests(TestCase):
         image_buffer = BytesIO()
         Image.new('RGB', (2, 2), color='orange').save(image_buffer, format='PNG')
         image_content = image_buffer.getvalue()
-        edit_url = reverse('management_portal:event-edit', args=[self.event.pk])
-        event_data = {
-            'title': self.event.title,
-            'category': self.event.category,
-            'event_type': Event.EVENT_TYPE_PHYSICAL,
-            'summary': self.event.summary,
-            'description': '',
-            'start_date': self.event.start_date.isoformat(),
-            'start_time': '',
-            'end_date': '',
-            'end_time': '',
-            'location': '',
-            'map_url': '',
-            'online_meeting_url': '',
-            'youtube_recording_url': 'https://youtu.be/management123',
-            'is_published': 'on',
-            'ticket_type': Event.TICKET_TYPE_FREE,
-            'sponsors': [],
-            'call_for_proposals': '',
-            'proposal_url': '',
-            'proposal_deadline': '',
-            'proposal_description': '',
-        }
+        recap_url = reverse('management_portal:post-event-recap', args=[self.event.pk])
         with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
             response = self.client.post(
-                edit_url,
+                recap_url,
                 {
-                    **event_data,
+                    'post_event_recap': 'An inspiring event recap.',
+                    'youtube_recording_url': 'https://youtu.be/management123',
                     'gallery_images': [
                         SimpleUploadedFile('event-photo.png', image_content, content_type='image/png'),
                     ],
                 },
             )
 
-            self.assertRedirects(response, reverse('management_portal:events'))
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response['Location'], reverse('management_portal:post-events'))
             photo = EventGalleryImage.objects.get(event=self.event)
-            self.assertEqual(self.event.__class__.objects.get(pk=self.event.pk).youtube_recording_url, event_data['youtube_recording_url'])
-
-            removal_response = self.client.post(
-                edit_url,
-                {**event_data, 'remove_gallery_images': [str(photo.pk)]},
+            self.assertEqual(
+                self.event.__class__.objects.get(pk=self.event.pk).youtube_recording_url,
+                'https://youtu.be/management123',
+            )
+            self.assertEqual(
+                self.event.__class__.objects.get(pk=self.event.pk).post_event_recap,
+                'An inspiring event recap.',
             )
 
-            self.assertRedirects(removal_response, reverse('management_portal:events'))
+            removal_response = self.client.post(
+                recap_url,
+                {
+                    'post_event_recap': 'An inspiring event recap.',
+                    'youtube_recording_url': 'https://youtu.be/management123',
+                    'remove_gallery_images': [str(photo.pk)],
+                },
+            )
+
+            self.assertEqual(removal_response.status_code, 302)
+            self.assertEqual(removal_response['Location'], reverse('management_portal:post-events'))
             self.assertFalse(EventGalleryImage.objects.filter(pk=photo.pk).exists())
             self.assertFalse(photo.image.storage.exists(photo.image.name))
 
     def test_event_portal_rejects_non_youtube_recording_link(self):
-        from management_portal.forms import EventManagementForm
+        from management_portal.forms import PostEventRecapForm
 
-        form = EventManagementForm(data={
+        form = PostEventRecapForm(data={
             'youtube_recording_url': 'https://videos.example.com/event',
         })
 
         self.assertFalse(form.is_valid())
         self.assertIn('youtube_recording_url', form.errors)
+
+    def test_event_portal_imports_images_from_a_public_drive_folder(self):
+        from PIL import Image
+        from tempfile import TemporaryDirectory
+
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='purple').save(image_buffer, format='PNG')
+        image_data = image_buffer.getvalue()
+        listing = json.dumps({
+            'files': [{
+                'id': 'public-image-id',
+                'name': 'shared-photo.png',
+                'mimeType': 'image/png',
+                'size': str(len(image_data)),
+            }],
+        }).encode('utf-8')
+        recap_url = reverse('management_portal:post-event-recap', args=[self.event.pk])
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root, GOOGLE_DRIVE_API_KEY='test-api-key'):
+                with patch('website.google_drive.open_google_url') as mock_open:
+                    mock_open.return_value.__enter__.return_value.read.side_effect = [
+                        listing,
+                        image_data,
+                    ]
+                    response = self.client.post(recap_url, {
+                        'drive_folder_url': 'https://drive.google.com/drive/folders/public-folder-id',
+                    })
+
+        self.assertEqual(response.status_code, 302)
+        photo = EventGalleryImage.objects.get(event=self.event)
+        self.assertTrue(photo.image.name.endswith('.png'))
+        self.assertEqual(mock_open.call_count, 2)
+
+    def test_event_portal_rejects_non_drive_folder_link(self):
+        from management_portal.forms import PostEventRecapForm
+
+        form = PostEventRecapForm(data={
+            'drive_folder_url': 'https://example.com/folder',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('drive_folder_url', form.errors)
+
+    def test_event_form_limits_topics_to_five(self):
+        from management_portal.forms import EventManagementForm
+
+        form = EventManagementForm(data={
+            'topics': 'Python, Data, Science, Community, Learning, Kampala',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('topics', form.errors)
+
+    def test_event_management_form_saves_topics_and_speaker_details(self):
+        from management_portal.forms import EventManagementForm
+
+        form = EventManagementForm(data={
+            'title': 'Featured speaker event',
+            'category': Event.CATEGORY_MEETUP,
+            'event_type': Event.EVENT_TYPE_PHYSICAL,
+            'topics': 'Python, Data Science',
+            'summary': 'A workshop led by a guest speaker.',
+            'description': 'Learn from a data science practitioner.',
+            'start_date': (timezone.localdate() + timedelta(days=7)).isoformat(),
+            'speaker_name': 'Dr. A. Example',
+            'speaker_title': 'Data Scientist',
+            'speaker_bio': 'Works on open data projects.',
+            'location': 'Kampala',
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+        event = form.save()
+        self.assertEqual(event.topics, 'Python, Data Science')
+        self.assertEqual(event.speaker_name, 'Dr. A. Example')
+        self.assertEqual(event.speaker_title, 'Data Scientist')
+        self.assertEqual(event.speaker_bio, 'Works on open data projects.')
 
     def test_sponsor_management_creates_sponsor_with_category(self):
         from tempfile import TemporaryDirectory
@@ -1154,6 +1412,155 @@ class ManagementPortalTests(TestCase):
         response = self.client.get(reverse('management_portal:form-builder-add'))
         self.assertEqual(response.status_code, 200)
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_builder_lists_have_edit_delete_and_preview_actions(self):
+        page = Page.objects.create(
+            title='Builder actions page',
+            slug='builder-actions-page',
+            heading='Builder actions page',
+            intro='Page used to verify builder row actions.',
+        )
+        website_form = WebsiteForm.objects.create(
+            title='Builder actions form',
+            slug='builder-actions-form',
+        )
+
+        response = self.client.get(reverse('management_portal:website-builder'))
+
+        self.assertEqual(response.status_code, 200)
+        for action in ('Edit', 'Preview', 'Delete'):
+            self.assertContains(response, f'aria-label="{action} page {page.title}"')
+            self.assertContains(response, f'aria-label="{action} form {website_form.title}"')
+        self.assertContains(
+            response,
+            f'href="{reverse("management_portal:page-builder-preview", args=[page.pk])}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("management_portal:page-builder-edit", args=[page.pk])}#page-code-editor"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("admin:website_page_delete", args=[page.pk])}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("management_portal:form-preview", args=[website_form.pk])}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("admin:website_websiteform_delete", args=[website_form.pk])}"',
+        )
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_page_code_editor_previews_and_publishes_saved_code(self):
+        page = Page.objects.create(
+            title='Code editor page',
+            slug='code-editor-page',
+            heading='Code editor page',
+            intro='Page content before code editing.',
+            is_published=False,
+        )
+
+        edit_response = self.client.get(
+            reverse('management_portal:page-builder-edit', args=[page.pk]),
+        )
+        self.assertContains(edit_response, 'id="page-code-editor"')
+        self.assertContains(edit_response, 'data-code-mode-available="true"')
+        self.assertContains(edit_response, 'data-page-edit-mode="visual"')
+        self.assertContains(edit_response, 'id="builder-inline-preview"')
+        self.assertContains(edit_response, 'Open full code preview')
+        self.assertContains(edit_response, 'Save &amp; publish')
+
+        save_response = self.client.post(
+            reverse('management_portal:page-builder-edit', args=[page.pk]),
+            {
+                'title': page.title,
+                'slug': page.slug,
+                'heading': page.heading,
+                'intro': page.intro,
+                'builder_layout': '[{"type":"hero"}]',
+                'custom_html': '<section class="code-page">Code-authored section</section>',
+                'custom_css': '.code-page { color: #123456; }',
+                'publish_now': '1',
+            },
+        )
+
+        self.assertEqual(save_response.status_code, 302)
+        page.refresh_from_db()
+        self.assertTrue(page.is_published)
+        self.assertEqual(
+            page.custom_html,
+            '<section class="code-page">Code-authored section</section>',
+        )
+        self.assertEqual(page.custom_css, '.code-page { color: #123456; }')
+        public_response = self.client.get(reverse('website-page', args=[page.slug]))
+        self.assertContains(public_response, 'Code-authored section')
+        self.assertContains(public_response, '.page-custom-code .code-page')
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_code_mode_replaces_visual_components_and_preserves_page_metadata(self):
+        page = Page.objects.create(
+            title='Code mode page',
+            slug='code-mode-page',
+            heading='Visual heading that should not render',
+            intro='Visual intro that should not render',
+            builder_layout=[{'type': 'hero'}],
+        )
+        page.sections.create(title='Existing card', description='Preserve this section.')
+
+        response = self.client.post(
+            reverse('management_portal:page-builder-edit', args=[page.pk]),
+            {
+                'code_mode': '1',
+                'custom_html': '<article class="code-only">Built with code</article>',
+                'custom_css': '.code-only { color: #123456; }',
+                'publish_now': '1',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response['Location'].endswith('#page-code-editor'))
+        page.refresh_from_db()
+        self.assertTrue(page.code_mode)
+        self.assertTrue(page.is_published)
+        self.assertEqual(page.title, 'Code mode page')
+        self.assertEqual(page.builder_layout, [{'type': 'hero'}])
+        self.assertEqual(page.sections.count(), 1)
+
+        public_response = self.client.get(reverse('website-page', args=[page.slug]))
+        self.assertContains(public_response, 'Built with code')
+        self.assertContains(public_response, '.page-custom-code .code-only')
+        self.assertNotContains(public_response, 'class="page-hero"')
+        self.assertNotContains(public_response, 'Visual heading that should not render')
+
+        draft_preview = self.client.post(
+            reverse('management_portal:page-builder-test-preview'),
+            {
+                'title': 'Code preview',
+                'heading': 'Hidden generated heading',
+                'intro': 'Hidden generated intro',
+                'builder_layout': '[{"type":"hero"}]',
+                'custom_html': '<main class="code-preview">Unsaved code preview</main>',
+                'code_mode': '1',
+            },
+        )
+        self.assertContains(draft_preview, 'Unsaved code preview')
+        self.assertNotContains(draft_preview, 'class="page-hero"')
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
     def test_form_preview_and_submission_results_are_staff_only(self):
         website_form = WebsiteForm.objects.create(
             title='Volunteer interest',
@@ -1174,8 +1581,8 @@ class ManagementPortalTests(TestCase):
         edit_response = self.client.get(
             reverse('management_portal:form-builder-edit', args=[website_form.pk]),
         )
-        self.assertContains(edit_response, 'Live form preview')
-        self.assertContains(edit_response, 'Preview saved form')
+        self.assertContains(edit_response, 'Preview the live form')
+        self.assertContains(edit_response, 'Preview saved version')
         self.assertContains(edit_response, 'View responses (1)')
         builder_response = self.client.get(reverse('management_portal:website-builder'))
         self.assertContains(builder_response, 'Responses (1)')
@@ -1185,8 +1592,9 @@ class ManagementPortalTests(TestCase):
         )
         self.assertEqual(preview_response.status_code, 200)
         self.assertContains(preview_response, 'This staff-only preview does not accept submissions.')
+        self.assertContains(preview_response, '<section class="page-hero">')
         self.assertContains(preview_response, 'Full name')
-        self.assertContains(preview_response, 'disabled')
+        self.assertNotContains(preview_response, 'disabled')
         self.assertNotContains(preview_response, 'name="csrfmiddlewaretoken"')
         self.assertEqual(
             self.client.get(reverse('website-form', args=[website_form.slug])).status_code,
@@ -1227,6 +1635,77 @@ class ManagementPortalTests(TestCase):
             ).status_code,
             302,
         )
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_form_builder_unsaved_preview_uses_visitor_facing_form_template(self):
+        response = self.client.post(
+            reverse('management_portal:form-builder-test-preview'),
+            {
+                'title': 'Draft registration form',
+                'slug': 'draft-registration-form',
+                'description': 'Preview the full public form.',
+                'submit_label': 'Register interest',
+                'theme_primary': '#166534',
+                'theme_accent': '#84cc16',
+                'theme_background': '#f7fee7',
+                'field_label': ['Name', 'Email'],
+                'field_type': ['text', 'email'],
+                'field_placeholder': ['Your name', 'you@example.com'],
+                'field_choices': ['', ''],
+                'field_required': ['0', '1'],
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'website_form.html')
+        self.assertContains(response, '<section class="page-hero">')
+        self.assertContains(response, 'Draft registration form')
+        self.assertContains(response, 'Preview the full public form.')
+        self.assertContains(response, 'name="Name"')
+        self.assertContains(response, 'name="Email"')
+        self.assertContains(response, 'Register interest')
+        self.assertContains(response, '--builder-primary: #166534')
+        self.assertNotContains(response, 'This staff-only preview does not accept submissions.')
+        self.assertNotContains(response, 'disabled')
+        self.assertNotContains(response, 'name="csrfmiddlewaretoken"')
+        self.assertFalse(WebsiteForm.objects.filter(slug='draft-registration-form').exists())
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_form_builder_unsaved_code_preview_renders_custom_html_and_saved_fields(self):
+        response = self.client.post(
+            reverse('management_portal:form-builder-test-preview'),
+            {
+                'title': 'Code preview form',
+                'slug': 'code-preview-form',
+                'code_mode': '1',
+                'custom_html': (
+                    '<section class="preview-heading"><h1>Preview heading</h1>'
+                    '<div data-form-fields="true"></div></section>'
+                ),
+                'custom_css': '.preview-heading { color: #123456; }',
+                'submit_label': 'Send response',
+                'field_label': ['Name'],
+                'field_type': ['text'],
+                'field_placeholder': ['Your name'],
+                'field_choices': [''],
+                'field_required': ['0'],
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'website_form.html')
+        self.assertContains(response, 'Preview heading')
+        self.assertContains(response, 'name="Name"')
+        self.assertContains(response, 'Send response')
+        self.assertContains(response, '.form-code-content .preview-heading')
+        self.assertNotContains(response, 'name="csrfmiddlewaretoken"')
+        self.assertFalse(WebsiteForm.objects.filter(slug='code-preview-form').exists())
 
     def test_page_builder_generates_slug_and_previews_saved_draft(self):
         Page.objects.create(
@@ -1276,6 +1755,99 @@ class ManagementPortalTests(TestCase):
         )
         self.assertEqual(anonymous_response.status_code, 302)
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_page_builder_saves_and_sanitizes_custom_html_and_css(self):
+        response = self.client.post(
+            reverse('management_portal:page-builder-add'),
+            {
+                'title': 'Custom Code Page',
+                'slug': 'custom-code-page',
+                'heading': 'A custom code page',
+                'intro': 'A page with optional custom markup.',
+                'builder_layout': '[{"type":"hero"}]',
+                'is_published': 'on',
+                'custom_html': (
+                    '<section class="custom-card"><h2>Custom section</h2>'
+                    '<script>alert(1)</script>'
+                    '<a href="javascript:alert(1)">Unsafe link</a></section>'
+                ),
+                'custom_css': (
+                    '.custom-card { color: #123456; '
+                    'background: url("https://example.com/image.png"); } '
+                    '@import url("https://example.com/external.css");'
+                    '</style><script>alert(2)</script>'
+                ),
+            },
+        )
+
+        page = Page.objects.get(slug='custom-code-page')
+        self.assertEqual(page.custom_html, (
+            '<section class="custom-card"><h2>Custom section</h2>'
+            '<script>alert(1)</script>'
+            '<a href="javascript:alert(1)">Unsafe link</a></section>'
+        ))
+        self.assertEqual(page.custom_css, (
+            '.custom-card { color: #123456; '
+            'background: url("https://example.com/image.png"); } '
+            '@import url("https://example.com/external.css");'
+            '</style><script>alert(2)</script>'
+        ))
+
+        edit_response = self.client.get(response['Location'])
+        self.assertContains(edit_response, 'Code editor')
+        self.assertContains(edit_response, 'name="custom_html"')
+        self.assertContains(edit_response, 'name="custom_css"')
+
+        public_response = self.client.get(reverse('website-page', args=[page.slug]))
+        self.assertContains(public_response, '<section class="page-custom-code">')
+        self.assertContains(public_response, '<h2>Custom section</h2>')
+        self.assertNotContains(public_response, '<script>')
+        self.assertNotContains(public_response, 'javascript:')
+        self.assertContains(public_response, '.page-custom-code .custom-card')
+        self.assertContains(public_response, 'color: #123456')
+        self.assertNotContains(public_response, 'url(')
+        self.assertNotContains(public_response, '@import')
+        self.assertNotContains(public_response, '</style><script>')
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_page_builder_can_preview_unsaved_draft_without_publishing(self):
+        response = self.client.post(
+            reverse('management_portal:page-builder-test-preview'),
+            {
+                'title': 'Draft preview',
+                'heading': 'Test this page before publishing',
+                'intro': 'This preview should not save the page.',
+                'builder_layout': '[{"type":"cards"}]',
+                'section_title': ['Preview card'],
+                'section_description': ['A section shown in the draft preview.'],
+                'custom_html': '<div class="draft-block">Custom preview block</div>',
+                'custom_css': '.draft-block { color: #123456; }',
+                'theme_primary': '#1677b9',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Test this page before publishing')
+        self.assertContains(response, 'Preview card')
+        self.assertContains(response, 'Custom preview block')
+        self.assertContains(response, '.page-custom-code .draft-block')
+        self.assertContains(response, 'Page preview')
+        self.assertFalse(Page.objects.filter(title='Draft preview').exists())
+        self.assertEqual(
+            self.client.get(reverse('management_portal:page-builder-test-preview')).status_code,
+            405,
+        )
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
     def test_builder_creates_page_and_form(self):
         page_response = self.client.post(
             reverse('management_portal:page-builder-add'),
@@ -1337,6 +1909,10 @@ class ManagementPortalTests(TestCase):
         self.assertContains(public_response, website_form.success_message)
         self.assertTrue(FormSubmission.objects.filter(form=website_form).exists())
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
     def test_public_form_rejects_choices_outside_dropdown_options(self):
         website_form = WebsiteForm.objects.create(
             title='Topic selection',
@@ -1364,6 +1940,82 @@ class ManagementPortalTests(TestCase):
         )
         self.assertEqual(valid_response.status_code, 200)
         self.assertTrue(FormSubmission.objects.filter(form=website_form, data={'Topic': 'Python'}).exists())
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_form_code_mode_saves_custom_code_and_preserves_submission_fields(self):
+        website_form = WebsiteForm.objects.create(
+            title='Code-built contact form',
+            slug='code-built-contact-form',
+            description='Keep this existing form configuration.',
+            submit_label='Send message',
+        )
+        WebsiteFormField.objects.create(
+            form=website_form,
+            label='Name',
+            field_type='text',
+            required=True,
+        )
+
+        editor_response = self.client.get(
+            reverse('management_portal:form-builder-edit', args=[website_form.pk]),
+        )
+        self.assertEqual(editor_response.status_code, 200)
+        self.assertContains(editor_response, 'id="form-code-editor"')
+        self.assertContains(editor_response, 'id="form-inline-preview"')
+        self.assertContains(editor_response, 'data-form-edit-mode="code"')
+        builder_response = self.client.get(reverse('management_portal:website-builder'))
+        self.assertContains(
+            builder_response,
+            f'href="{reverse("management_portal:form-builder-edit", args=[website_form.pk])}#form-code-editor"',
+        )
+
+        response = self.client.post(
+            reverse('management_portal:form-builder-edit', args=[website_form.pk]),
+            {
+                'code_mode': '1',
+                'custom_html': (
+                    '<section class="form-intro"><h1>Get in touch</h1>'
+                    '<div data-form-fields="true"></div></section>'
+                    '<script>alert("unsafe")</script>'
+                ),
+                'custom_css': (
+                    '.form-intro { color: #123456; '
+                    'background: url(https://example.com/image.png); }'
+                ),
+                'publish_now': '1',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response['Location'].endswith('#form-code-editor'))
+        website_form.refresh_from_db()
+        self.assertTrue(website_form.code_mode)
+        self.assertTrue(website_form.is_published)
+        self.assertEqual(website_form.title, 'Code-built contact form')
+        self.assertEqual(website_form.description, 'Keep this existing form configuration.')
+        self.assertEqual(website_form.submit_label, 'Send message')
+        self.assertEqual(website_form.fields.count(), 1)
+
+        public_response = self.client.get(reverse('website-form', args=[website_form.slug]))
+        self.assertEqual(public_response.status_code, 200)
+        self.assertContains(public_response, 'Get in touch')
+        self.assertContains(public_response, 'name="Name"')
+        self.assertContains(public_response, 'form-code-content .form-intro')
+        self.assertNotContains(public_response, '<script>alert("unsafe")</script>')
+        self.assertNotContains(public_response, 'alert("unsafe")')
+        self.assertNotContains(public_response, 'url(https://example.com/image.png)')
+
+        submission_response = self.client.post(
+            reverse('website-form', args=[website_form.slug]),
+            {'Name': 'Ada Lovelace'},
+        )
+        self.assertEqual(submission_response.status_code, 200)
+        self.assertTrue(
+            FormSubmission.objects.filter(form=website_form, data={'Name': 'Ada Lovelace'}).exists(),
+        )
 
 class GmailEmailBackendTests(TestCase):
     @override_settings(

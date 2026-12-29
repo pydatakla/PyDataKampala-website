@@ -244,9 +244,14 @@ def content_page(request, page_slug):
     built_page = Page.objects.filter(slug=page_slug, is_published=True).first()
     context = {}
     if built_page:
-        context.update({'page': built_page, 'built_page': True})
+        context.update({
+            'page': built_page,
+            'page_sections': built_page.sections.all(),
+            'built_page': True,
+        })
     else:
         context['page'] = PAGE_CONTENT[page_slug]
+        context['page_sections'] = PAGE_CONTENT[page_slug]['sections']
 
     if page_slug == 'join':
         context.update({
@@ -279,7 +284,11 @@ def content_page(request, page_slug):
 
 def website_page(request, slug):
     page = get_object_or_404(Page, slug=slug, is_published=True)
-    return render(request, 'content_page.html', {'page': page, 'built_page': True})
+    return render(request, 'content_page.html', {
+        'page': page,
+        'page_sections': page.sections.all(),
+        'built_page': True,
+    })
 
 
 def pydata_resources(request):
@@ -771,6 +780,7 @@ def event_detail(request, slug):
         map_link = f'https://www.google.com/maps/search/?api=1&query={quote_plus(event.location)}'
     return render(request, 'event_rsvp.html', {
         'event': event,
+        'event_topics': [topic.strip() for topic in event.topics.split(',') if topic.strip()],
         'map_link': map_link,
         'packages': packages,
         'cart_rows': cart_rows,
@@ -782,7 +792,8 @@ def event_detail(request, slug):
 
 def _event_has_post_event_content(event):
     return bool(
-        event.youtube_recording_url
+        event.post_event_recap
+        or event.youtube_recording_url
         or (
             event.event_type == Event.EVENT_TYPE_PHYSICAL
             and event.gallery_images.exists()
@@ -947,6 +958,7 @@ def website_form(request, slug):
 
     return render(request, 'website_form.html', {
         'website_form': form_definition,
+        'form_fields': form_definition.fields.all(),
         'submitted': submitted,
     })
 

@@ -24,6 +24,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
 
 from website.models import (
     Attendance,
@@ -44,7 +45,8 @@ from website.models import (
     WebsiteForm,
     WebsiteFormField,
 )
-from .forms import EventManagementForm, SiteConfigurationForm, SponsorManagementForm, VolunteerOnboardingForm
+from website.google_drive import DriveFolderImportError, download_public_drive_folder_images
+from .forms import EventManagementForm, PostEventRecapForm, SiteConfigurationForm, SponsorManagementForm, VolunteerOnboardingForm
 from .models import PortalAccessProfile
 from .roles import (
     COMMUNITY_VOLUNTEER_ROLE,
@@ -146,7 +148,7 @@ def save_ticket_packages(event, post_data):
     event.ticket_packages.exclude(pk__in=retained_ids).update(is_active=False)
 
 
-def save_event_gallery(event, form, post_data):
+def save_event_gallery(event, form, post_data, imported_uploads=()):
     remove_ids = post_data.getlist('remove_gallery_images')
     for image in event.gallery_images.filter(pk__in=remove_ids):
         image.image.delete(save=False)
@@ -154,7 +156,8 @@ def save_event_gallery(event, form, post_data):
 
     last_image = event.gallery_images.order_by('-display_order').first()
     next_order = last_image.display_order + 1 if last_image else 0
-    for offset, upload in enumerate(form.cleaned_data.get('gallery_images', [])):
+    uploads = list(form.cleaned_data.get('gallery_images', [])) + list(imported_uploads)
+    for offset, upload in enumerate(uploads):
         EventGalleryImage.objects.create(
             event=event,
             image=upload,
@@ -252,6 +255,48 @@ def events(request):
 
 
 @portal_roles_required(EVENTS_MANAGER_ROLE)
+def post_events(request):
+    today = timezone.localdate()
+    event_list = Event.objects.filter(
+        Q(end_date__lt=today) | Q(end_date__isnull=True, start_date__lt=today)
+    ).prefetch_related('gallery_images').order_by('-end_date', '-start_date', 'title')
+    page = Paginator(event_list, 25).get_page(request.GET.get('page', 1))
+    return render(request, 'management/post_events.html', {
+        'page': page,
+        'can_manage_events': True,
+    })
+
+
+@portal_roles_required(EVENTS_MANAGER_ROLE)
+def post_event_recap(request, event_id):
+    event = get_object_or_404(Event, pk=event_id)
+    form = PostEventRecapForm(request.POST or None, request.FILES or None, instance=event)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            imported_uploads = (
+                download_public_drive_folder_images(form.cleaned_data['drive_folder_url'])
+                if form.cleaned_data['drive_folder_url']
+                else []
+            )
+        except DriveFolderImportError as error:
+            form.add_error('drive_folder_url', str(error))
+            return render(request, 'management/post_event_recap.html', {
+                'form': form,
+                'event': event,
+                'can_manage_events': True,
+            })
+        event = form.save()
+        save_event_gallery(event, form, request.POST, imported_uploads)
+        messages.success(request, 'Post-event recap updated successfully.')
+        return redirect('management_portal:post-events')
+    return render(request, 'management/post_event_recap.html', {
+        'form': form,
+        'event': event,
+        'can_manage_events': True,
+    })
+
+
+@portal_roles_required(EVENTS_MANAGER_ROLE)
 def event_create(request):
     initial = {'call_for_proposals': True} if request.GET.get('call_for_proposals') == '1' else None
     form = EventManagementForm(request.POST or None, request.FILES or None, initial=initial)
@@ -267,7 +312,6 @@ def event_create(request):
             })
         event = form.save()
         save_ticket_packages(event, request.POST)
-        save_event_gallery(event, form, request.POST)
         messages.success(request, 'Event created successfully.')
         return redirect('management_portal:events')
     return render(request, 'management/event_form.html', {
@@ -294,7 +338,6 @@ def event_edit(request, event_id):
             })
         event = form.save()
         save_ticket_packages(event, request.POST)
-        save_event_gallery(event, form, request.POST)
         messages.success(request, 'Event updated successfully.')
         return redirect('management_portal:events')
     return render(request, 'management/event_form.html', {
@@ -302,6 +345,26 @@ def event_edit(request, event_id):
         'mode': 'Edit',
         'event': event,
         'ticket_packages': event.ticket_packages.order_by('position', 'id'),
+    })
+
+
+@portal_roles_required(EVENTS_MANAGER_ROLE)
+@require_http_methods(['GET', 'POST'])
+def event_delete(request, event_id):
+    event = get_object_or_404(Event, pk=event_id)
+    if request.method == 'POST':
+        for gallery_image in event.gallery_images.all():
+            gallery_image.image.delete(save=False)
+        if event.poster:
+            event.poster.delete(save=False)
+        if event.speaker_photo:
+            event.speaker_photo.delete(save=False)
+        event.delete()
+        messages.success(request, 'Event deleted successfully.')
+        return redirect('management_portal:events')
+    return render(request, 'management/event_delete.html', {
+        'event': event,
+        'can_manage_events': True,
     })
 
 
@@ -1054,58 +1117,75 @@ def page_builder(request, page_id=None):
     page = get_object_or_404(Page, pk=page_id) if page_id else None
 
     if request.method == 'POST':
-        for field_name in ('title', 'heading', 'intro'):
-            if not request.POST.get(field_name, '').strip():
-                messages.error(request, f'{field_name.replace("_", " ").title()} is required.')
-                return redirect(request.path)
+        code_mode = page is not None and request.POST.get('code_mode') == '1'
+        if not code_mode:
+            for field_name in ('title', 'heading', 'intro'):
+                if not request.POST.get(field_name, '').strip():
+                    messages.error(request, f'{field_name.replace("_", " ").title()} is required.')
+                    return redirect(request.path)
 
         if page is None:
             page = Page()
 
-        for field_name in (
-            'title', 'slug', 'eyebrow', 'heading', 'intro', 'section_label',
-            'section_heading', 'callout_heading', 'action_label',
-            'navigation_label',
-        ):
-            setattr(page, field_name, request.POST.get(field_name, '').strip())
+        if code_mode:
+            page.custom_html = request.POST.get('custom_html', '')
+            page.custom_css = request.POST.get('custom_css', '')
+            page.code_mode = True
+        else:
+            for field_name in (
+                'title', 'slug', 'eyebrow', 'heading', 'intro', 'section_label',
+                'section_heading', 'callout_heading', 'action_label',
+                'navigation_label', 'custom_html', 'custom_css',
+            ):
+                setattr(page, field_name, request.POST.get(field_name, '').strip())
 
-        action_route = request.POST.get('action_route', 'join').strip() or 'join'
-        if action_route not in dict(PAGE_ACTION_ROUTE_CHOICES):
-            messages.warning(request, 'The selected page action was invalid; it now points to the Join page.')
-            action_route = 'join'
-        page.action_route = action_route
-        page.navigation_order = int(request.POST.get('navigation_order', 100) or 100)
-        page.show_in_navigation = request.POST.get('show_in_navigation') == 'on'
-        page.navigation_cta = request.POST.get('navigation_cta') == 'on'
-        page.is_published = request.POST.get('is_published') == 'on'
-        page.theme_primary = request.POST.get('theme_primary', '#1677b9')
-        page.theme_accent = request.POST.get('theme_accent', '#f59e0b')
-        page.theme_background = request.POST.get('theme_background', '#ffffff')
-        try:
-            page.builder_layout = json.loads(request.POST.get('builder_layout', '[]'))
-        except json.JSONDecodeError:
-            page.builder_layout = []
+            action_route = request.POST.get('action_route', 'join').strip() or 'join'
+            if action_route not in dict(PAGE_ACTION_ROUTE_CHOICES):
+                messages.warning(request, 'The selected page action was invalid; it now points to the Join page.')
+                action_route = 'join'
+            page.action_route = action_route
+            page.navigation_order = int(request.POST.get('navigation_order', 100) or 100)
+            page.show_in_navigation = request.POST.get('show_in_navigation') == 'on'
+            page.navigation_cta = request.POST.get('navigation_cta') == 'on'
+            page.theme_primary = request.POST.get('theme_primary', '#1677b9')
+            page.theme_accent = request.POST.get('theme_accent', '#f59e0b')
+            page.theme_background = request.POST.get('theme_background', '#ffffff')
+            page.code_mode = False
+            try:
+                page.builder_layout = json.loads(request.POST.get('builder_layout', '[]'))
+            except json.JSONDecodeError:
+                page.builder_layout = []
+
+        page.is_published = (
+            request.POST.get('publish_now') == '1'
+            or request.POST.get('is_published') == 'on'
+        )
         page.save()
 
-        page.sections.all().delete()
-        titles = request.POST.getlist('section_title')
-        descriptions = request.POST.getlist('section_description')
-        for position, (title, description) in enumerate(zip(titles, descriptions)):
-            title = title.strip()
-            description = description.strip()
-            if title or description:
-                PageSection.objects.create(
-                    page=page,
-                    title=title or f'Section {position + 1}',
-                    description=description,
-                    position=position,
-                )
+        if not code_mode:
+            page.sections.all().delete()
+            titles = request.POST.getlist('section_title')
+            descriptions = request.POST.getlist('section_description')
+            for position, (title, description) in enumerate(zip(titles, descriptions)):
+                title = title.strip()
+                description = description.strip()
+                if title or description:
+                    PageSection.objects.create(
+                        page=page,
+                        title=title or f'Section {position + 1}',
+                        description=description,
+                        position=position,
+                    )
 
         messages.success(request, f'Page "{page.title}" saved successfully.')
-        return redirect('management_portal:page-builder-edit', page_id=page.pk)
+        redirect_url = reverse('management_portal:page-builder-edit', args=[page.pk])
+        if code_mode:
+            redirect_url += '#page-code-editor'
+        return redirect(redirect_url)
 
     return render(request, 'management/page_builder.html', {
         'page': page,
+        'code_mode_available': page is not None,
         'builder_layout_json': json.dumps(page.builder_layout if page else [
             {'type': 'hero'},
             {'type': 'cards'},
@@ -1122,6 +1202,81 @@ def page_preview(request, page_id):
         'page': page,
         'built_page': True,
         'page_preview': True,
+        'page_sections': page.sections.all(),
+    })
+
+
+@superuser_required
+@require_POST
+def page_builder_test_preview(request):
+    title = request.POST.get('title', '').strip() or 'Untitled page'
+    page = Page(
+        title=title,
+        slug=slugify(request.POST.get('slug', '').strip() or title) or 'preview',
+        eyebrow=request.POST.get('eyebrow', '').strip(),
+        heading=request.POST.get('heading', '').strip() or 'Your page heading',
+        intro=request.POST.get('intro', '').strip() or 'Your introduction will appear here.',
+        section_label=request.POST.get('section_label', '').strip(),
+        section_heading=request.POST.get('section_heading', '').strip(),
+        callout_heading=request.POST.get('callout_heading', '').strip(),
+        action_label=request.POST.get('action_label', '').strip(),
+        action_route='join',
+        custom_html=request.POST.get('custom_html', ''),
+        custom_css=request.POST.get('custom_css', ''),
+        code_mode=request.POST.get('code_mode') == '1',
+        is_published=False,
+    )
+    requested_action_route = request.POST.get('action_route', 'join').strip()
+    if requested_action_route in dict(PAGE_ACTION_ROUTE_CHOICES):
+        page.action_route = requested_action_route
+
+    color_defaults = {
+        'theme_primary': '#1677b9',
+        'theme_accent': '#f59e0b',
+        'theme_background': '#ffffff',
+    }
+    for field_name, default in color_defaults.items():
+        color = request.POST.get(field_name, '').strip()
+        if len(color) == 7 and color.startswith('#') and all(
+            character in '0123456789abcdefABCDEF' for character in color[1:]
+        ):
+            setattr(page, field_name, color)
+        else:
+            setattr(page, field_name, default)
+
+    try:
+        layout = json.loads(request.POST.get('builder_layout', '[]'))
+    except json.JSONDecodeError:
+        layout = []
+    allowed_components = {'hero', 'heading', 'text', 'cards', 'callout', 'form'}
+    page.builder_layout = [
+        {'type': component['type']}
+        for component in layout
+        if (
+            isinstance(component, dict)
+            and isinstance(component.get('type'), str)
+            and component['type'] in allowed_components
+        )
+    ] if isinstance(layout, list) else []
+
+    titles = request.POST.getlist('section_title')
+    descriptions = request.POST.getlist('section_description')
+    page_sections = []
+    for position, (section_title, description) in enumerate(zip(titles, descriptions)):
+        section_title = section_title.strip()
+        description = description.strip()
+        if section_title or description:
+            page_sections.append(PageSection(
+                title=section_title or f'Section {position + 1}',
+                description=description,
+                position=position,
+            ))
+
+    return render(request, 'content_page.html', {
+        'page': page,
+        'page_sections': page_sections,
+        'built_page': True,
+        'page_preview': True,
     })
 
 
@@ -1130,57 +1285,78 @@ def form_builder(request, form_id=None):
     website_form = get_object_or_404(WebsiteForm, pk=form_id) if form_id else None
 
     if request.method == 'POST':
+        code_mode = website_form is not None and request.POST.get('code_mode') == '1'
         title = request.POST.get('title', '').strip()
         slug = request.POST.get('slug', '').strip()
-        if not title or not slug:
+        if not code_mode and (not title or not slug):
             messages.error(request, 'Title and slug are required.')
             return redirect(request.path)
 
         if website_form is None:
             website_form = WebsiteForm()
-        website_form.title = title
-        website_form.slug = slug
-        website_form.description = request.POST.get('description', '').strip()
-        website_form.submit_label = request.POST.get('submit_label', 'Submit').strip() or 'Submit'
-        website_form.success_message = request.POST.get(
-            'success_message',
-            'Thank you. Your response has been submitted.',
-        ).strip()
-        website_form.is_published = request.POST.get('is_published') == 'on'
-        website_form.theme_primary = request.POST.get('theme_primary', '#1677b9')
-        website_form.theme_accent = request.POST.get('theme_accent', '#f59e0b')
-        website_form.theme_background = request.POST.get('theme_background', '#ffffff')
-        try:
-            website_form.builder_layout = json.loads(request.POST.get('builder_layout', '[]'))
-        except json.JSONDecodeError:
-            website_form.builder_layout = []
+
+        if code_mode:
+            website_form.custom_html = request.POST.get('custom_html', '')
+            website_form.custom_css = request.POST.get('custom_css', '')
+            website_form.code_mode = True
+        else:
+            website_form.title = title
+            website_form.slug = slug
+            website_form.description = request.POST.get('description', '').strip()
+            website_form.submit_label = request.POST.get('submit_label', 'Submit').strip() or 'Submit'
+            website_form.success_message = request.POST.get(
+                'success_message',
+                'Thank you. Your response has been submitted.',
+            ).strip()
+            website_form.is_published = (
+                request.POST.get('is_published') == 'on'
+                or request.POST.get('publish_now') == '1'
+            )
+            website_form.theme_primary = request.POST.get('theme_primary', '#1677b9')
+            website_form.theme_accent = request.POST.get('theme_accent', '#f59e0b')
+            website_form.theme_background = request.POST.get('theme_background', '#ffffff')
+            website_form.custom_html = request.POST.get('custom_html', '')
+            website_form.custom_css = request.POST.get('custom_css', '')
+            website_form.code_mode = False
+            try:
+                website_form.builder_layout = json.loads(request.POST.get('builder_layout', '[]'))
+            except json.JSONDecodeError:
+                website_form.builder_layout = []
+
+        if code_mode and request.POST.get('publish_now') == '1':
+            website_form.is_published = True
         website_form.save()
 
-        website_form.fields.all().delete()
-        labels = request.POST.getlist('field_label')
-        field_types = request.POST.getlist('field_type')
-        placeholders = request.POST.getlist('field_placeholder')
-        choices = request.POST.getlist('field_choices')
-        required_values = set(request.POST.getlist('field_required'))
-        for position, label in enumerate(labels):
-            label = label.strip()
-            if not label:
-                continue
-            WebsiteFormField.objects.create(
-                form=website_form,
-                label=label,
-                field_type=field_types[position] if position < len(field_types) else 'text',
-                placeholder=placeholders[position] if position < len(placeholders) else '',
-                choices=choices[position].strip() if position < len(choices) else '',
-                required=str(position) in required_values,
-                position=position,
-            )
+        if not code_mode:
+            website_form.fields.all().delete()
+            labels = request.POST.getlist('field_label')
+            field_types = request.POST.getlist('field_type')
+            placeholders = request.POST.getlist('field_placeholder')
+            choices = request.POST.getlist('field_choices')
+            required_values = set(request.POST.getlist('field_required'))
+            for position, label in enumerate(labels):
+                label = label.strip()
+                if not label:
+                    continue
+                WebsiteFormField.objects.create(
+                    form=website_form,
+                    label=label,
+                    field_type=field_types[position] if position < len(field_types) else 'text',
+                    placeholder=placeholders[position] if position < len(placeholders) else '',
+                    choices=choices[position].strip() if position < len(choices) else '',
+                    required=str(position) in required_values,
+                    position=position,
+                )
 
         messages.success(request, f'Form "{website_form.title}" saved successfully.')
-        return redirect('management_portal:form-builder-edit', form_id=website_form.pk)
+        redirect_url = reverse('management_portal:form-builder-edit', args=[website_form.pk])
+        if code_mode:
+            redirect_url += '#form-code-editor'
+        return redirect(redirect_url)
 
     return render(request, 'management/form_builder.html', {
         'website_form': website_form,
+        'code_mode_available': website_form is not None,
         'builder_layout_json': json.dumps(website_form.builder_layout if website_form else [
             {'type': 'form'},
         ]),
@@ -1192,6 +1368,70 @@ def form_preview(request, form_id):
     website_form = get_object_or_404(WebsiteForm, pk=form_id)
     return render(request, 'website_form.html', {
         'website_form': website_form,
+        'form_fields': website_form.fields.all(),
+        'form_preview': True,
+        'show_preview_notice': True,
+    })
+
+
+@superuser_required
+@require_POST
+def form_builder_test_preview(request):
+    title = request.POST.get('title', '').strip() or 'Your form title'
+    website_form = WebsiteForm(
+        title=title,
+        slug=slugify(request.POST.get('slug', '').strip() or title) or 'preview',
+        description=request.POST.get('description', '').strip(),
+        submit_label=request.POST.get('submit_label', '').strip() or 'Submit',
+        success_message=(
+            request.POST.get('success_message', '').strip()
+            or 'Thank you. Your response has been submitted.'
+        ),
+        code_mode=request.POST.get('code_mode') == '1',
+        custom_html=request.POST.get('custom_html', ''),
+        custom_css=request.POST.get('custom_css', ''),
+        is_published=False,
+    )
+    color_defaults = {
+        'theme_primary': '#1677b9',
+        'theme_accent': '#f59e0b',
+        'theme_background': '#ffffff',
+    }
+    for field_name, default in color_defaults.items():
+        color = request.POST.get(field_name, '').strip()
+        if len(color) == 7 and color.startswith('#') and all(
+            character in '0123456789abcdefABCDEF' for character in color[1:]
+        ):
+            setattr(website_form, field_name, color)
+        else:
+            setattr(website_form, field_name, default)
+
+    labels = request.POST.getlist('field_label')
+    field_types = request.POST.getlist('field_type')
+    placeholders = request.POST.getlist('field_placeholder')
+    choices = request.POST.getlist('field_choices')
+    required_values = set(request.POST.getlist('field_required'))
+    allowed_field_types = dict(WebsiteFormField.FIELD_TYPE_CHOICES)
+    form_fields = []
+    for position, label in enumerate(labels):
+        label = label.strip()
+        if not label:
+            continue
+        field_type = field_types[position] if position < len(field_types) else 'text'
+        if field_type not in allowed_field_types:
+            field_type = 'text'
+        form_fields.append(WebsiteFormField(
+            label=label,
+            field_type=field_type,
+            placeholder=placeholders[position] if position < len(placeholders) else '',
+            choices=choices[position] if position < len(choices) else '',
+            required=str(position) in required_values,
+            position=position,
+        ))
+
+    return render(request, 'website_form.html', {
+        'website_form': website_form,
+        'form_fields': form_fields,
         'form_preview': True,
     })
 

@@ -4,25 +4,20 @@
 {% block content_title %}<h1>Website Builder</h1>{% endblock %}
 {% block content %}
 <section class="management-page">
-    <div class="management-toolbar">
-        <strong>Website content</strong>
-        <div>
-            <a class="portal-primary-button" href="{% url 'management_portal:page-builder-add' %}">＋ Add page</a>
-            <a class="portal-primary-button" href="{% url 'management_portal:form-builder-add' %}">＋ Add form</a>
-        </div>
-    </div>
-
     <div class="portal-dashboard-grid">
         <section class="portal-panel">
             <div class="portal-panel-heading"><div><p>Pages</p><h2>Website pages</h2></div></div>
             {% if pages %}
             <div class="portal-activity-list">
                 {% for page in pages %}
-                <a href="{% url 'management_portal:page-builder-edit' page.pk %}">
-                    <span class="portal-activity-avatar">P</span>
-                    <div><strong>{{ page.title }}</strong><small>/{{ page.slug }}</small></div>
-                    <time>{% if page.is_published %}Published{% else %}Draft{% endif %}</time>
-                </a>
+                <div class="portal-builder-item">
+                    <a href="{% url 'management_portal:page-builder-edit' page.pk %}">
+                        <span class="portal-activity-avatar">P</span>
+                        <div><strong>{{ page.title }}</strong><small>/{{ page.slug }}</small></div>
+                        <time>{% if page.is_published %}Published{% else %}Draft{% endif %}</time>
+                    </a>
+                    {% include "management/partials/content_item_actions.html" with page=page %}
+                </div>
                 {% endfor %}
             </div>
             {% else %}
@@ -35,13 +30,16 @@
             {% if forms %}
             <div class="portal-activity-list">
                 {% for website_form in forms %}
-                <div class="portal-form-list-item">
+                <div class="portal-builder-item">
                     <a href="{% url 'management_portal:form-builder-edit' website_form.pk %}">
                         <span class="portal-activity-avatar">F</span>
                         <div><strong>{{ website_form.title }}</strong><small>/forms/{{ website_form.slug }}/</small></div>
                         <time>{% if website_form.is_published %}Published{% else %}Draft{% endif %}</time>
                     </a>
-                    <a class="portal-row-action" href="{% url 'management_portal:form-submissions' website_form.pk %}">Responses ({{ website_form.submission_count }})</a>
+                    <div class="portal-builder-item-actions">
+                        <a class="portal-row-action" href="{% url 'management_portal:form-submissions' website_form.pk %}">Responses ({{ website_form.submission_count }})</a>
+                        {% include "management/partials/content_item_actions.html" with website_form=website_form %}
+                    </div>
                 </div>
                 {% endfor %}
             </div>

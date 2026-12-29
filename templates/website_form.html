@@ -1,16 +1,28 @@
 {% extends 'base.html' %}
+{% load custom_page_code custom_form_code %}
 {% block title %}{{ website_form.title }} | PyData Kampala{% endblock %}
+{% block extra_styles %}
+{{ block.super }}
+{% if website_form.code_mode and website_form.custom_css %}
+<style>{{ website_form.custom_css|sanitize_form_css }}</style>
+{% endif %}
+{% endblock %}
 {% block content %}
 {% include 'partials/site_header.html' %}
 <main class="content-page built-page" style="--builder-primary: {{ website_form.theme_primary }}; --builder-accent: {{ website_form.theme_accent }}; --builder-background: {{ website_form.theme_background }}">
-    {% if form_preview %}
+    {% if show_preview_notice %}
     <div class="builder-preview-notice" role="status">
         <strong>Form preview</strong>
         <span>This staff-only preview does not accept submissions.</span>
+        {% if website_form.pk %}
         <a href="{% url 'management_portal:form-builder-edit' website_form.pk %}">Back to form editor</a>
+        {% else %}
+        <a href="{% url 'management_portal:form-builder-add' %}">Back to form editor</a>
+        {% endif %}
         {% if website_form.is_published %}<a href="{% url 'website-form' website_form.slug %}">Open public form</a>{% endif %}
     </div>
     {% endif %}
+    {% if not website_form.code_mode %}
     <section class="page-hero">
         <div class="page-hero-inner">
             <p class="eyebrow">PyData Kampala</p>
@@ -18,36 +30,22 @@
             {% if website_form.description %}<p class="page-intro">{{ website_form.description }}</p>{% endif %}
         </div>
     </section>
-    <section class="page-sections">
-        <div class="page-card" style="max-width:720px;margin:0 auto;">
+    {% endif %}
+    <section class="page-sections{% if website_form.code_mode %} form-code-page{% endif %}">
+        <div class="page-card form-public-card">
             {% if submitted %}
             <h2>{{ website_form.success_message }}</h2>
             {% else %}
-            <form {% if not form_preview %}method="post"{% endif %}>
+            <form class="website-form" method="post">
                 {% if not form_preview %}{% csrf_token %}{% endif %}
-                {% for field in website_form.fields.all %}
-                <label style="display:grid;gap:6px;margin-bottom:16px;font-weight:700;">
-                    {{ field.label }}{% if field.required %} *{% endif %}
-                    {% if field.field_type == 'textarea' %}
-                    <textarea name="{{ field.label }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %} rows="5"></textarea>
-                    {% elif field.field_type == 'select' %}
-                    <select name="{{ field.label }}" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %}>
-                        <option value="">Choose an option</option>
-                        {% for choice in field.choices.splitlines %}
-                        <option value="{{ choice }}">{{ choice }}</option>
-                        {% endfor %}
-                    </select>
-                    {% elif field.field_type == 'checkbox' %}
-                    <input type="checkbox" name="{{ field.label }}" value="Yes" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %}>
-                    {% else %}
-                    <input type="{% if field.field_type == 'email' %}email{% elif field.field_type == 'number' %}number{% elif field.field_type == 'phone' %}tel{% else %}text{% endif %}" name="{{ field.label }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %} {% if form_preview %}disabled{% endif %}>
-                    {% endif %}
-                </label>
-                {% endfor %}
-                {% if form_preview %}
-                <button type="button" class="button button-primary" disabled>{{ website_form.submit_label }}</button>
+                {% if website_form.code_mode %}
+                <div class="form-code-content">
+                    {% render_form_code website_form.custom_html form_fields website_form.submit_label form_preview %}
+                </div>
                 {% else %}
-                <button type="submit" class="button button-primary">{{ website_form.submit_label }}</button>
+                <div class="website-form-fields">
+                    {% include 'partials/website_form_fields.html' with form_fields=form_fields submit_label=website_form.submit_label form_preview=form_preview %}
+                </div>
                 {% endif %}
             </form>
             {% endif %}

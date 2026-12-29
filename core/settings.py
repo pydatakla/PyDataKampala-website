@@ -12,6 +12,14 @@ load_dotenv(BASE_DIR / '.env')
 IS_COLLECTSTATIC = len(sys.argv) > 1 and sys.argv[1] == 'collectstatic'
 
 
+def _environment_value(*names, default=''):
+    for name in names:
+        value = os.environ.get(name, '').strip()
+        if value:
+            return value
+    return default
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
@@ -105,7 +113,14 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
-DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+DATABASE_URL = _environment_value(
+    'ASSETS_DATABASE_URL',
+    'ASSETS_POSTGRES_URL',
+    'ASSETS_POSTGRES_PRISMA_URL',
+    'DATABASE_URL',
+    'ASSETS_DATABASE_URL_UNPOOLED',
+    'ASSETS_POSTGRES_URL_NON_POOLING',
+)
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
@@ -185,10 +200,26 @@ if not DEBUG and not IS_COLLECTSTATIC and not OBJECT_STORAGE_BUCKET:
 if OBJECT_STORAGE_BUCKET:
     storage_options = {
         'bucket_name': OBJECT_STORAGE_BUCKET,
-        'access_key': os.environ.get('AWS_ACCESS_KEY_ID'),
-        'secret_key': os.environ.get('AWS_SECRET_ACCESS_KEY'),
-        'endpoint_url': os.environ.get('AWS_S3_ENDPOINT_URL'),
-        'region_name': os.environ.get('AWS_S3_REGION_NAME'),
+        'access_key': _environment_value(
+            'ASSETS_AWS_ACCESS_KEY_ID',
+            'AWS_ACCESS_KEY_ID',
+            default=None,
+        ),
+        'secret_key': _environment_value(
+            'ASSETS_AWS_SECRET_ACCESS_KEY',
+            'AWS_SECRET_ACCESS_KEY',
+            default=None,
+        ),
+        'endpoint_url': _environment_value(
+            'ASSETS_AWS_ENDPOINT_URL_S3',
+            'AWS_S3_ENDPOINT_URL',
+            default=None,
+        ),
+        'region_name': _environment_value(
+            'ASSETS_AWS_REGION',
+            'AWS_S3_REGION_NAME',
+            default=None,
+        ),
         'custom_domain': os.environ.get('AWS_S3_CUSTOM_DOMAIN'),
         'default_acl': None,
         'querystring_auth': os.environ.get(
@@ -220,6 +251,7 @@ MEETUP_GROUP_URLNAME = os.environ.get('MEETUP_GROUP_URLNAME', 'pydata-kampala')
 MEETUP_API_URL = 'https://api.meetup.com/gql-ext'
 MEETUP_OAUTH_CLIENT_ID = os.environ.get('MEETUP_OAUTH_CLIENT_ID', '')
 MEETUP_OAUTH_CLIENT_SECRET = os.environ.get('MEETUP_OAUTH_CLIENT_SECRET', '')
+GOOGLE_DRIVE_API_KEY = os.environ.get('GOOGLE_DRIVE_API_KEY', '')
 
 
 # Default primary key field type

@@ -1437,6 +1437,43 @@ a {
     line-height: 1.7;
 }
 
+.form-public-card {
+    max-width: 720px;
+    min-height: 0;
+    margin: 0 auto;
+}
+
+.website-form-fields,
+.form-code-content {
+    display: grid;
+    gap: 18px;
+}
+
+.website-form-field {
+    display: grid;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.website-form-required { color: #b42318; }
+
+.website-form-control {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+
+textarea.website-form-control { min-height: 120px; resize: vertical; }
+input.website-form-checkbox { width: 18px; min-height: 18px; justify-self: start; }
+.website-form-submit { justify-self: start; }
+
 .page-callout {
     display: flex;
     width: min(100% - 64px, 1180px);
@@ -1848,6 +1885,13 @@ a {
     margin: 0 auto;
     padding: 70px 0;
 }
+.page-custom-code {
+    width: min(100% - 64px, 1180px);
+    margin: 0 auto;
+    padding: 48px 0;
+}
+.page-custom-code > :first-child { margin-top: 0; }
+.page-custom-code > :last-child { margin-bottom: 0; }
 .builder-component-heading {
     margin: 0;
     color: var(--ink);

@@ -7,7 +7,7 @@
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}
-    {% if field.name != 'gallery_images' %}
+    {% if field.name != 'speaker_name' and field.name != 'speaker_title' and field.name != 'speaker_bio' and field.name != 'speaker_photo' %}
     <label for="{{ field.id_for_label }}">
         <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
         {{ field }}
@@ -16,25 +16,19 @@
     </label>
     {% endif %}
     {% endfor %}
-    <fieldset class="management-event-gallery">
-        <legend>Post-event photos</legend>
-        <p>Upload gallery photos for physical events. Add a YouTube recording link above if a recording is available. The recap appears in Events after the event date has passed.</p>
-        <label for="{{ form.gallery_images.id_for_label }}">
-            <span>{{ form.gallery_images.label }}</span>
-            {{ form.gallery_images }}
-            {% if form.gallery_images.help_text %}<small>{{ form.gallery_images.help_text }}</small>{% endif %}
-            {{ form.gallery_images.errors }}
+    <fieldset class="management-event-speakers">
+        <legend>Featured speaker</legend>
+        <p>Introduce a featured guest so attendees know who will be sharing their expertise.</p>
+        {% for field in form %}
+        {% if field.name == 'speaker_name' or field.name == 'speaker_title' or field.name == 'speaker_bio' or field.name == 'speaker_photo' %}
+        <label for="{{ field.id_for_label }}">
+            <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
+            {{ field }}
+            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+            {{ field.errors }}
         </label>
-        {% if event.gallery_images.all %}
-        <div class="management-event-gallery-grid">
-            {% for photo in event.gallery_images.all %}
-            <label class="management-event-gallery-photo">
-                <img src="{{ photo.image.url }}" alt="Current gallery photo {{ forloop.counter }}">
-                <span><input type="checkbox" name="remove_gallery_images" value="{{ photo.pk }}"> Remove photo</span>
-            </label>
-            {% endfor %}
-        </div>
         {% endif %}
+        {% endfor %}
     </fieldset>
     <fieldset class="management-ticket-packages">
         <legend>Ticket packages</legend>

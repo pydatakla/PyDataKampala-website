@@ -41,7 +41,8 @@ class EventAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('title',)}
     date_hierarchy = 'start_date'
     fields = (
-        'title', 'category', 'event_type', 'summary', 'description',
+        'title', 'slug', 'category', 'event_type', 'topics', 'summary', 'description',
+        'speaker_name', 'speaker_title', 'speaker_bio', 'speaker_photo',
         'start_date', 'start_time', 'end_date', 'end_time',
         'location', 'map_url', 'online_meeting_url', 'poster', 'sponsors', 'is_published', 'show_on_homepage', 'ticket_type',
         'call_for_proposals', 'proposal_url', 'proposal_deadline', 'proposal_description',

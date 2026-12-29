@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static custom_page_code %}
 
 {% block title %}{{ page.title }} | PyData Kampala{% endblock %}
 
 {% block extra_head %}
 {% if meetup_page %}<link rel="stylesheet" href="{% static 'css/meetups.css' %}?v=1">{% endif %}
 {% if join_page %}<link rel="stylesheet" href="{% static 'css/join.css' %}?v=1">{% endif %}
+{% endblock %}
+
+{% block extra_styles %}
+{% if built_page and page.custom_css %}<style>{{ page.custom_css|sanitize_custom_css }}</style>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -16,9 +20,16 @@
     <div class="builder-preview-notice">
         <strong>Page preview</strong>
         <span>This preview is only visible to signed-in staff.</span>
+        {% if page.pk %}
         <a href="{% url 'management_portal:page-builder-edit' page.pk %}">Back to editor</a>
+        {% else %}
+        <a href="{% url 'management_portal:page-builder-add' %}">Back to editor</a>
+        {% endif %}
     </div>
     {% endif %}
+    {% if built_page and page.code_mode %}
+    {% if page.custom_html %}<section class="page-custom-code">{{ page.custom_html|sanitize_custom_html }}</section>{% endif %}
+    {% else %}
     <section class="page-hero">
         <div class="page-hero-inner">
             <p class="eyebrow">{{ page.eyebrow }}</p>
@@ -149,7 +160,7 @@
             <p class="builder-component-text">{{ component.text|default:page.intro }}</p>
             {% elif component.type == 'cards' %}
             <div class="page-card-grid">
-                {% for section in page.sections.all %}
+                {% for section in page_sections %}
                 <article class="page-card"><span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span><h3>{{ section.title }}</h3><p>{{ section.description }}</p></article>
                 {% endfor %}
             </div>
@@ -171,7 +182,7 @@
         </div>
         <div class="page-card-grid">
             {% if built_page %}
-            {% for section in page.sections.all %}
+            {% for section in page_sections %}
                 <article class="page-card">
                     <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
                     <h3>{{ section.title }}</h3>
@@ -179,7 +190,7 @@
                 </article>
             {% endfor %}
             {% else %}
-            {% for section in page.sections %}
+            {% for section in page_sections %}
                 <article class="page-card">
                     <span class="card-index">{{ forloop.counter|stringformat:"02d" }}</span>
                     <h3>{{ section.title }}</h3>
@@ -205,6 +216,9 @@
     </section>
     {% endif %}
     {% endif %}
+    {% if built_page and page.custom_html %}
+    <section class="page-custom-code">{{ page.custom_html|sanitize_custom_html }}</section>
+    {% endif %}
     {% if community_page_sponsors %}
     <section class="community-page-sponsors" aria-labelledby="community-page-sponsors-title">
         <div class="community-page-sponsors-inner">
@@ -213,6 +227,7 @@
             {% include 'partials/sponsor_list.html' with sponsors=community_page_sponsors %}
         </div>
     </section>
+    {% endif %}
     {% endif %}
 </main>
 

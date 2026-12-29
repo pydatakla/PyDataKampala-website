@@ -1,0 +1,29 @@
+<div class="portal-row-actions">
+    {% if page %}
+    <a class="portal-icon-action" href="{% url 'management_portal:page-builder-edit' page.pk %}" aria-label="Edit page {{ page.title }}" title="Edit page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.83 2.83 0 0 0-4-4L4 15l-1 5Z"/></svg>
+    </a>
+    <a class="portal-icon-action" href="{% url 'management_portal:page-builder-edit' page.pk %}#page-code-editor" aria-label="Edit page {{ page.title }} as code" title="Edit page code">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg>
+    </a>
+    <a class="portal-icon-action" href="{% url 'management_portal:page-builder-preview' page.pk %}" aria-label="Preview page {{ page.title }}" title="Preview page" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </a>
+    <a class="portal-icon-action portal-icon-action-danger" href="{% url 'admin:website_page_delete' page.pk %}" aria-label="Delete page {{ page.title }}" title="Delete page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/></svg>
+    </a>
+    {% elif website_form %}
+    <a class="portal-icon-action" href="{% url 'management_portal:form-builder-edit' website_form.pk %}" aria-label="Edit form {{ website_form.title }}" title="Edit form">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.83 2.83 0 0 0-4-4L4 15l-1 5Z"/></svg>
+    </a>
+    <a class="portal-icon-action" href="{% url 'management_portal:form-builder-edit' website_form.pk %}#form-code-editor" aria-label="Edit form {{ website_form.title }} as code" title="Edit form code">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg>
+    </a>
+    <a class="portal-icon-action" href="{% url 'management_portal:form-preview' website_form.pk %}" aria-label="Preview form {{ website_form.title }}" title="Preview form" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </a>
+    <a class="portal-icon-action portal-icon-action-danger" href="{% url 'admin:website_websiteform_delete' website_form.pk %}" aria-label="Delete form {{ website_form.title }}" title="Delete form">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/></svg>
+    </a>
+    {% endif %}
+</div>

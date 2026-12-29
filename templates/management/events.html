@@ -6,6 +6,7 @@
 <nav class="management-secondary-nav" aria-label="Events management">
     <div class="management-secondary-tabs">
         <a class="active" href="{% url 'management_portal:events' %}">Events</a>
+        {% if can_manage_events %}<a href="{% url 'management_portal:post-events' %}">Post-event</a>{% endif %}
         {% if can_manage_events %}<a href="{% url 'management_portal:sponsors' %}">Sponsors</a>{% endif %}
     </div>
 </nav>
@@ -38,13 +39,7 @@
                     <td>{% if event.is_published %}<span class="portal-status success">Published</span>{% else %}<span class="portal-status">Draft</span>{% endif %}</td>
                     {% if can_manage_events %}<td>{{ event.rsvps.count }}</td>{% endif %}
                     <td>
-                        {% if can_manage_events %}
-                        <a class="portal-row-action" href="{% url 'management_portal:event-attendance' event.pk %}">Attendance</a>
-                        <a class="portal-row-action" href="{% url 'management_portal:event-tickets' event.pk %}">Ticket list</a>
-                        <a class="portal-row-action" href="{% url 'management_portal:event-edit' event.pk %}">Edit</a>
-                        {% else %}
-                        <a class="portal-row-action" href="{% url 'event-detail' event.slug %}">View event</a>
-                        {% endif %}
+                        {% include "management/partials/event_row_actions.html" with event=event can_manage_events=can_manage_events %}
                     </td>
                 </tr>
                 {% endfor %}

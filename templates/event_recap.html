@@ -24,6 +24,7 @@
             <p class="events-kicker">Looking back</p>
             <h2>{{ event.summary }}</h2>
             {% if event.description %}<div class="event-description">{{ event.description|linebreaks }}</div>{% endif %}
+            {% if event.post_event_recap %}<div class="event-description event-post-recap">{{ event.post_event_recap|linebreaks }}</div>{% endif %}
 
             {% if event.event_type == 'physical' and gallery_images %}
             <section class="event-recap-gallery" aria-labelledby="event-recap-gallery-title">
@@ -48,7 +49,7 @@
                 <a class="button button-primary" href="{{ event.youtube_recording_url }}" target="_blank" rel="noopener noreferrer">Watch on YouTube <span aria-hidden="true">↗</span></a>
             </section>
             {% endif %}
-            {% if not gallery_images and not event.youtube_recording_url %}
+            {% if not gallery_images and not event.youtube_recording_url and not event.post_event_recap %}
             <p class="event-recap-empty">Photos and recording details have not been added yet.</p>
             {% endif %}
         </div>

@@ -4,7 +4,7 @@
 {% block title %}{{ event.title }} | PyData Kampala{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/events.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'css/events.css' %}?v=9">
 {% endblock %}
 
 {% block content %}
@@ -12,43 +12,84 @@
 <main class="event-detail-page">
     <section class="event-detail-hero">
         <div class="event-detail-hero-inner">
-            <a class="event-back-link" href="{% url 'events' %}"><span aria-hidden="true">←</span> All upcoming events</a>
-            <p class="events-kicker">{{ event.category|default:"Community event" }}</p>
-            <h1>{{ event.title }}</h1>
-            <div class="event-detail-meta">
-                <span>{{ event.get_event_type_display }}</span>
-                <span>{{ event.start_date|date:"l, j M Y" }}</span>
-                {% if event.start_time %}<span>{{ event.start_time|time:"P" }}</span>{% endif %}
-                {% if event.location and event.event_type != 'online' %}<span>{{ event.location }}</span>{% endif %}
-                {% if map_link %}
-                <a href="{{ map_link }}" target="_blank" rel="noopener noreferrer" class="event-map-link">View map pin <span aria-hidden="true">↗</span></a>
-                {% endif %}
-                {% if event.online_meeting_url %}
-                <a href="{{ event.online_meeting_url }}" target="_blank" rel="noopener noreferrer" class="event-map-link">Join online <span aria-hidden="true">↗</span></a>
-                {% endif %}
+            <div class="event-detail-hero-copy">
+                <a class="event-back-link" href="{% url 'events' %}"><span aria-hidden="true">←</span> All upcoming events</a>
+                <div class="event-detail-badges">
+                    <span>{{ event.get_category_display|default:"Community event" }}</span>
+                    <span>{{ event.get_event_type_display }}</span>
+                </div>
+                <h1>{{ event.title }}</h1>
+                {% if event.description %}<p class="event-detail-hero-summary">{{ event.summary }}</p>{% endif %}
+                <div class="event-detail-facts">
+                    <div class="event-detail-fact">
+                        <span class="event-detail-fact-icon" aria-hidden="true">▦</span>
+                        <div><small>Date</small><strong>{{ event.start_date|date:"D, j M Y" }}{% if event.end_date and event.end_date != event.start_date %} – {{ event.end_date|date:"D, j M Y" }}{% endif %}</strong></div>
+                    </div>
+                    {% if event.start_time %}
+                    <div class="event-detail-fact">
+                        <span class="event-detail-fact-icon" aria-hidden="true">◷</span>
+                        <div><small>Time{% if event.end_time %} · local time{% endif %}</small><strong>{{ event.start_time|time:"P" }}{% if event.end_time %} – {{ event.end_time|time:"P" }}{% endif %}</strong></div>
+                    </div>
+                    {% endif %}
+                    {% if event.location and event.event_type != 'online' %}
+                    <div class="event-detail-fact">
+                        <span class="event-detail-fact-icon" aria-hidden="true">⌖</span>
+                        <div><small>Location</small><strong>{{ event.location }}</strong></div>
+                    </div>
+                    {% elif event.event_type == 'online' %}
+                    <div class="event-detail-fact">
+                        <span class="event-detail-fact-icon" aria-hidden="true">⌘</span>
+                        <div><small>Location</small><strong>Online</strong></div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="event-detail-hero-actions">
+                    <a class="button button-primary" href="#event-rsvp">Reserve your spot <span aria-hidden="true">↓</span></a>
+                    {% if map_link %}<a href="{{ map_link }}" target="_blank" rel="noopener noreferrer" class="event-detail-secondary-link">View map <span aria-hidden="true">↗</span></a>{% endif %}
+                    {% if event.online_meeting_url %}<a href="{{ event.online_meeting_url }}" target="_blank" rel="noopener noreferrer" class="event-detail-secondary-link">Join online <span aria-hidden="true">↗</span></a>{% endif %}
+                </div>
             </div>
+            <figure class="event-detail-hero-photo">
+                {% if event.poster %}
+                <img src="{{ event.poster.url }}" alt="{{ event.title }} featured event photo">
+                {% else %}
+                <img src="{% static event.image_path %}" alt="{{ event.title }} featured event photo">
+                {% endif %}
+                {% if event.speaker_name %}<figcaption>Featuring {{ event.speaker_name }}</figcaption>{% endif %}
+            </figure>
         </div>
         <div class="event-detail-hero-mark" aria-hidden="true">Py</div>
     </section>
     <section class="event-detail-content">
         <div class="event-detail-main">
-            <aside class="event-detail-date">
-                <span>{{ event.start_date|date:"M"|upper }}</span>
-                <strong>{{ event.start_date|date:"d" }}</strong>
-                <small>{{ event.start_date|date:"Y" }}</small>
-            </aside>
             <div class="event-detail-copy">
-                <figure class="event-poster">
-                    {% if event.poster %}
-                    <img src="{{ event.poster.url }}" alt="{{ event.title }} event poster">
-                    {% else %}
-                    <img src="{% static event.image_path %}" alt="{{ event.title }} event poster">
-                    {% endif %}
-                </figure>
+                {% if event.speaker_name %}
+                <section class="event-featured-speaker" aria-labelledby="event-speaker-title">
+                    <p class="events-kicker">Featured speaker</p>
+                    <div class="event-speaker-card">
+                        {% if event.speaker_photo %}
+                        <img class="event-speaker-photo" src="{{ event.speaker_photo.url }}" alt="{{ event.speaker_name }}">
+                        {% else %}
+                        <span class="event-speaker-avatar" aria-hidden="true">{{ event.speaker_name|first|upper }}</span>
+                        {% endif %}
+                        <div>
+                            <h2 id="event-speaker-title">{{ event.speaker_name }}</h2>
+                            {% if event.speaker_title %}<p class="event-speaker-title">{{ event.speaker_title }}</p>{% endif %}
+                            {% if event.speaker_bio %}<div class="event-description">{{ event.speaker_bio|linebreaks }}</div>{% endif %}
+                        </div>
+                    </div>
+                </section>
+                {% endif %}
                 <p class="events-kicker">About this event</p>
-                <h2>{{ event.summary }}</h2>
                 {% if event.description %}
                 <div class="event-description">{{ event.description|linebreaks }}</div>
+                {% else %}
+                <h2>{{ event.summary }}</h2>
+                {% endif %}
+                {% if event_topics %}
+                <ul class="event-topic-list" aria-label="Event topics">
+                    {% for topic in event_topics %}<li>{{ topic }}</li>{% endfor %}
+                </ul>
                 {% endif %}
                 {% if event.sponsors.all %}
                 <section class="event-sponsors" aria-labelledby="event-sponsors-title">
@@ -67,9 +108,9 @@
                 {% endif %}
             </div>
         </div>
-        <aside class="event-rsvp-panel">
+        <aside class="event-rsvp-panel" id="event-rsvp" aria-labelledby="event-rsvp-title">
             <p class="events-kicker">Join us</p>
-            <h2>Choose your tickets</h2>
+            <h2 id="event-rsvp-title">Choose your tickets</h2>
             {% if messages %}
             <div class="ticket-notices" role="status">
                 {% for message in messages %}<p class="{{ message.tags }}">{{ message }}</p>{% endfor %}

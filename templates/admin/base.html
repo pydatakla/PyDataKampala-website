@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'admin/css/base.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/nav_sidebar.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/responsive.css' %}">
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=19">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=32">
     {% block extrastyle %}{% endblock %}
     {% block extrahead %}{% endblock %}
 </head>
@@ -52,17 +52,17 @@
             <span class="portal-nav-icon" aria-hidden="true">♥</span><span>Volunteers</span>
         </a>
         {% endif %}
-        {% if user.is_superuser %}
-        <a class="portal-nav-link{% if '/website/page/' in request.path %} active{% endif %}" href="{% url 'admin:website_page_changelist' %}">
-            <span class="portal-nav-icon" aria-hidden="true">▤</span><span>Website Content</span>
-        </a>
-        <a class="portal-nav-link{% if '/manage/website-builder/' in request.path %} active{% endif %}" href="{% url 'management_portal:website-builder' %}">
-            <span class="portal-nav-icon" aria-hidden="true">＋</span><span>Website Builder</span>
-        </a>
-        {% endif %}
         {% endif %}
 
         {% if user.is_superuser %}
+        <a class="portal-nav-link{% if '/website/page/' in request.path or '/manage/website-builder/' in request.path %} active{% endif %}" href="{% url 'management_portal:website-builder' %}">
+            <span class="portal-nav-icon" aria-hidden="true">▤</span><span>Content Manager</span>
+        </a>
+        <div class="portal-nav-subactions" aria-label="Content Manager actions">
+            <a class="portal-nav-link portal-nav-action" href="{% url 'management_portal:page-builder-add' %}">＋ Add page</a>
+            <a class="portal-nav-link portal-nav-action" href="{% url 'management_portal:form-builder-add' %}">＋ Add form</a>
+        </div>
+
         <p class="portal-nav-label">Administration</p>
         <a class="portal-nav-link{% if '/auth/user/' in request.path %} active{% endif %}" href="{% url 'admin:auth_user_changelist' %}">
             <span class="portal-nav-icon" aria-hidden="true">◎</span><span>User Management</span>
@@ -84,7 +84,9 @@
         </div>
         <form method="post" action="{% url 'admin:logout' %}">
             {% csrf_token %}
-            <button type="submit" class="portal-profile-logout" aria-label="Log out" title="Log out">↗</button>
+            <button type="submit" class="portal-profile-logout" aria-label="Log out" title="Log out">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+            </button>
         </form>
     </div>
 </aside>
@@ -112,11 +114,24 @@
                 <input id="portal-search-input" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search" autocomplete="off">
             </form>
             {% endif %}
-            <a class="portal-view-site" href="/" title="View website" aria-label="View website">↗</a>
+            <a class="portal-view-site" href="/" title="View website" aria-label="View website">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
+            </a>
         </div>
     </header>
 
-    {% block secondary_navigation %}{% endblock %}
+    {% block secondary_navigation %}
+        {% if user.is_superuser %}
+        {% if '/website/page/' in request.path or '/manage/website-builder/' in request.path %}
+        <nav class="management-secondary-nav content-manager-secondary-nav" aria-label="Content Manager">
+            <div class="management-secondary-tabs">
+                <a{% if '/website/page/' in request.path %} class="active"{% endif %} href="{% url 'admin:website_page_changelist' %}">Website Content</a>
+                <a{% if '/manage/website-builder/' in request.path %} class="active"{% endif %} href="{% url 'management_portal:website-builder' %}">Website Builder</a>
+            </div>
+        </nav>
+        {% endif %}
+        {% endif %}
+    {% endblock %}
 
     <main id="content-start" class="portal-main" tabindex="-1">
         {% block messages %}

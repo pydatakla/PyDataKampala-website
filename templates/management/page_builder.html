@@ -3,8 +3,15 @@
 {% block breadcrumbs %}<a href="{% url 'management_portal:website-builder' %}">Website Builder</a><span>/</span><span>{% if page %}Edit page{% else %}Add page{% endif %}</span>{% endblock %}
 {% block content_title %}<h1>{% if page %}Edit page{% else %}Add page{% endif %}</h1>{% endblock %}
 {% block content %}
-<form method="post" class="portal-form-page">
+<form method="post" class="portal-form-page" data-code-mode-available="{{ code_mode_available|yesno:'true,false' }}" data-preview-url="{% url 'management_portal:page-builder-test-preview' %}">
 {% csrf_token %}
+<input type="hidden" name="code_mode" id="page-code-mode" value="0">
+{% if page %}
+<nav class="page-editor-mode-nav" aria-label="Page editing mode">
+    <a href="{% url 'management_portal:page-builder-edit' page.pk %}" data-page-edit-mode="visual">Visual builder</a>
+    <a href="#page-code-editor" data-page-edit-mode="code">Code only</a>
+</nav>
+{% endif %}
 <div class="portal-form-layout">
     <div class="portal-form-fields">
         <fieldset class="portal-fieldset"><legend>Component palette</legend>
@@ -41,6 +48,13 @@
             <label>Eyebrow <input name="eyebrow" value="{{ page.eyebrow|default:'' }}"></label>
             <label>Heading <input name="heading" value="{{ page.heading|default:'' }}" required></label>
             <label>Introduction <textarea name="intro" rows="4" required>{{ page.intro|default:'' }}</textarea></label>
+        </fieldset>
+        <fieldset class="portal-fieldset" id="page-code-editor"><legend>Code editor</legend>
+            <p class="builder-code-help">In code-only mode, this HTML replaces the visual page components. The site header and footer remain managed by the site. HTML/CSS are sanitized when displayed; scripts and embedded frames are removed.</p>
+            <label>HTML <textarea class="builder-code-input" name="custom_html" rows="12" spellcheck="false" placeholder="<section class=&quot;my-section&quot;>&#10;  <h2>My section</h2>&#10;</section>">{{ page.custom_html|default:'' }}</textarea></label>
+            <label>CSS <textarea class="builder-code-input" name="custom_css" rows="12" spellcheck="false" placeholder=".my-section {&#10;  padding: 2rem;&#10;  background: #f5f5f5;&#10;}">{{ page.custom_css|default:'' }}</textarea></label>
+            <p class="builder-code-help">CSS selectors are scoped to the page code section. External imports and URLs are not allowed.</p>
+            <button type="button" class="portal-secondary-button builder-test-preview-button" id="test-page-preview">Open full code preview</button>
         </fieldset>
         <fieldset class="portal-fieldset"><legend>Sections</legend>
             <div id="page-sections">
@@ -82,22 +96,106 @@
         </fieldset>
     </div>
     <aside class="portal-form-sidebar">
-        <h2>Page preview</h2>
+        <h2>Live code preview</h2>
         <p id="builder-preview-heading">{{ page.heading|default:"Your page heading" }}</p>
         <small id="builder-preview-intro">{{ page.intro|default:"Your introduction will appear here." }}</small>
+        <div class="builder-inline-preview-frame">
+            <iframe id="builder-inline-preview" title="Live page code preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+        </div>
+        <small id="builder-inline-preview-status" role="status">Updating preview…</small>
     </aside>
 </div>
 <div class="portal-submit-row">
     <a href="{% url 'management_portal:website-builder' %}" class="portal-clear-button">Cancel</a>
-    {% if page %}<a href="{% url 'management_portal:page-builder-preview' page.pk %}" class="portal-secondary-button" target="_blank" rel="noopener noreferrer">Preview page</a>{% endif %}
+    {% if page %}<a href="{% url 'management_portal:page-builder-preview' page.pk %}" class="portal-secondary-button" target="_blank" rel="noopener noreferrer">Preview saved page</a>{% endif %}
     <button type="submit" class="portal-primary-button">Save page</button>
+    <button type="submit" name="publish_now" value="1" class="portal-primary-button">Save &amp; publish</button>
 </div>
 </form>
+<dialog class="builder-preview-dialog" id="page-preview-dialog" aria-labelledby="page-preview-title">
+    <div class="builder-preview-dialog-content">
+        <header class="builder-preview-dialog-header">
+            <h2 id="page-preview-title">Test your page draft</h2>
+            <button type="button" class="portal-clear-button" id="close-page-preview">Close</button>
+        </header>
+        <div class="builder-preview-dialog-toolbar">
+            <p id="page-preview-status" role="status">Building preview from unsaved changes…</p>
+            <div class="builder-preview-device-controls" aria-label="Preview width">
+                <button type="button" data-preview-device="desktop" aria-pressed="true">Desktop</button>
+                <button type="button" data-preview-device="mobile" aria-pressed="false">Mobile</button>
+                <button type="button" id="refresh-page-preview">Refresh preview</button>
+            </div>
+        </div>
+        <div class="builder-preview-frame-wrap" id="page-preview-frame-wrap">
+            <iframe id="page-preview-frame" title="Unsaved page preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+        </div>
+    </div>
+</dialog>
 <script>
 const initialPageLayout = {{ builder_layout_json|safe }};
 const pageCanvas = document.getElementById('page-builder-canvas');
 const layoutInput = document.getElementById('builder-layout');
+const pageForm = document.querySelector('.portal-form-page');
+const codeModeInput = document.getElementById('page-code-mode');
+const previewDialog = document.getElementById('page-preview-dialog');
+const previewFrame = document.getElementById('page-preview-frame');
+const previewStatus = document.getElementById('page-preview-status');
+const previewFrameWrap = document.getElementById('page-preview-frame-wrap');
+const inlinePreviewFrame = document.getElementById('builder-inline-preview');
+const inlinePreviewStatus = document.getElementById('builder-inline-preview-status');
 let pageLayout = Array.isArray(initialPageLayout) ? initialPageLayout : [];
+let previewUpdateTimer;
+let previewRequestId = 0;
+
+function updatePageEditorMode() {
+    const codeMode = pageForm.dataset.codeModeAvailable === 'true'
+        && window.location.hash === '#page-code-editor';
+    const modeChanged = pageForm.classList.contains('page-code-mode') !== codeMode;
+    pageForm.classList.toggle('page-code-mode', codeMode);
+    codeModeInput.value = codeMode ? '1' : '0';
+    document.querySelectorAll('[data-page-edit-mode]').forEach(function (link) {
+        link.classList.toggle('active', link.dataset.pageEditMode === (codeMode ? 'code' : 'visual'));
+    });
+    ['title', 'heading', 'intro'].forEach(function (fieldName) {
+        const field = pageForm.querySelector('[name="' + fieldName + '"]');
+        if (field) field.required = !codeMode;
+    });
+    document.getElementById('builder-preview-heading').hidden = codeMode;
+    document.getElementById('builder-preview-intro').hidden = codeMode;
+    if (modeChanged) schedulePagePreview();
+}
+
+async function refreshPagePreview() {
+    const requestId = ++previewRequestId;
+    previewStatus.textContent = 'Building preview from unsaved changes…';
+    try {
+        const response = await fetch(pageForm.dataset.previewUrl, {
+            method: 'POST',
+            body: new FormData(pageForm),
+            credentials: 'same-origin'
+        });
+        if (!response.ok || response.redirected) {
+            throw new Error('Preview request returned ' + response.status);
+        }
+        const previewHtml = await response.text();
+        if (requestId !== previewRequestId) return;
+        previewFrame.srcdoc = previewHtml;
+        inlinePreviewFrame.srcdoc = previewHtml;
+        previewStatus.textContent = 'Preview updated. Your page has not been saved.';
+        inlinePreviewStatus.textContent = 'Preview updated. Changes are not saved yet.';
+    } catch (error) {
+        if (requestId !== previewRequestId) return;
+        console.error('Could not generate the page preview.', error);
+        previewStatus.textContent = 'Preview failed. Check your connection and try again.';
+        inlinePreviewStatus.textContent = 'Preview failed. Check your connection and try again.';
+    }
+}
+
+function schedulePagePreview() {
+    inlinePreviewStatus.textContent = 'Updating preview…';
+    window.clearTimeout(previewUpdateTimer);
+    previewUpdateTimer = window.setTimeout(refreshPagePreview, 450);
+}
 
 function renderPageCanvas() {
     pageCanvas.innerHTML = '';
@@ -122,6 +220,7 @@ document.querySelectorAll('#page-component-palette [data-component]').forEach(fu
     button.addEventListener('click', function () {
         pageLayout.push({type: button.dataset.component});
         renderPageCanvas();
+        schedulePagePreview();
     });
 });
 
@@ -133,6 +232,7 @@ pageCanvas.addEventListener('drop', function (event) {
     const componentType = event.dataTransfer.getData('text/component');
     if (componentType) pageLayout.push({type: componentType});
     renderPageCanvas();
+    schedulePagePreview();
 });
 pageCanvas.addEventListener('dragstart', function (event) {
     const item = event.target.closest('.builder-canvas-component');
@@ -151,12 +251,14 @@ pageCanvas.addEventListener('drop', function (event) {
         const moved = pageLayout.splice(Number(fromIndex), 1)[0];
         pageLayout.splice(toIndex, 0, moved);
         renderPageCanvas();
+        schedulePagePreview();
     }
 });
 pageCanvas.addEventListener('click', function (event) {
     if (event.target.classList.contains('builder-component-remove')) {
         pageLayout.splice(Number(event.target.closest('.builder-canvas-component').dataset.index), 1);
         renderPageCanvas();
+        schedulePagePreview();
     }
 });
 document.querySelectorAll('.builder-swatch-presets button').forEach(function (button) {
@@ -165,6 +267,7 @@ document.querySelectorAll('.builder-swatch-presets button').forEach(function (bu
         document.querySelector('[name="theme_accent"]').value = button.dataset.accent;
         document.querySelector('[name="theme_background"]').value = button.dataset.background;
         updatePreviewTheme();
+        schedulePagePreview();
     });
 });
 function updatePreviewTheme() {
@@ -175,15 +278,43 @@ function updatePreviewTheme() {
 document.querySelectorAll('.builder-color-controls input').forEach(function (input) { input.addEventListener('input', updatePreviewTheme); });
 renderPageCanvas();
 updatePreviewTheme();
+schedulePagePreview();
+
+document.getElementById('test-page-preview').addEventListener('click', function () {
+    previewDialog.showModal();
+    refreshPagePreview();
+});
+document.getElementById('close-page-preview').addEventListener('click', function () {
+    previewDialog.close();
+});
+document.getElementById('refresh-page-preview').addEventListener('click', refreshPagePreview);
+document.querySelectorAll('[data-preview-device]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        const mobile = button.dataset.previewDevice === 'mobile';
+        previewFrameWrap.classList.toggle('is-mobile', mobile);
+        document.querySelectorAll('[data-preview-device]').forEach(function (deviceButton) {
+            deviceButton.setAttribute('aria-pressed', String(deviceButton === button));
+        });
+    });
+});
+previewDialog.addEventListener('click', function (event) {
+    if (event.target === previewDialog) previewDialog.close();
+});
+pageForm.addEventListener('input', schedulePagePreview);
+pageForm.addEventListener('change', schedulePagePreview);
 
 document.getElementById('add-section')?.addEventListener('click', function () {
     const row = document.createElement('div');
     row.className = 'builder-repeat-row';
     row.innerHTML = '<input name="section_title" placeholder="Section title"><textarea name="section_description" rows="3" placeholder="Section description"></textarea><button type="button" class="builder-remove">Remove</button>';
     document.getElementById('page-sections').appendChild(row);
+    schedulePagePreview();
 });
 document.getElementById('page-sections')?.addEventListener('click', function (event) {
-    if (event.target.classList.contains('builder-remove')) event.target.closest('.builder-repeat-row').remove();
+    if (event.target.classList.contains('builder-remove')) {
+        event.target.closest('.builder-repeat-row').remove();
+        schedulePagePreview();
+    }
 });
 const heading = document.querySelector('[name="heading"]');
 const intro = document.querySelector('[name="intro"]');
@@ -211,5 +342,7 @@ slugInput?.addEventListener('input', function () {
 updateSlugPreview();
 heading?.addEventListener('input', function () { document.getElementById('builder-preview-heading').textContent = this.value || 'Your page heading'; });
 intro?.addEventListener('input', function () { document.getElementById('builder-preview-intro').textContent = this.value || 'Your introduction will appear here.'; });
+updatePageEditorMode();
+window.addEventListener('hashchange', updatePageEditorMode);
 </script>
 {% endblock %}

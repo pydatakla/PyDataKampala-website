@@ -1,0 +1,24 @@
+{% for field in form_fields %}
+<label class="website-form-field">
+    <span>{{ field.label }}{% if field.required %} <span class="website-form-required" aria-label="required">*</span>{% endif %}</span>
+    {% if field.field_type == 'textarea' %}
+    <textarea class="website-form-control" name="{{ field.label }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %} rows="5"></textarea>
+    {% elif field.field_type == 'select' %}
+    <select class="website-form-control" name="{{ field.label }}" {% if field.required %}required{% endif %}>
+        <option value="">Choose an option</option>
+        {% for choice in field.choices.splitlines %}
+        <option value="{{ choice }}">{{ choice }}</option>
+        {% endfor %}
+    </select>
+    {% elif field.field_type == 'checkbox' %}
+    <input class="website-form-control website-form-checkbox" type="checkbox" name="{{ field.label }}" value="Yes" {% if field.required %}required{% endif %}>
+    {% else %}
+    <input class="website-form-control" type="{% if field.field_type == 'email' %}email{% elif field.field_type == 'number' %}number{% elif field.field_type == 'phone' %}tel{% else %}text{% endif %}" name="{{ field.label }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %}>
+    {% endif %}
+</label>
+{% endfor %}
+{% if form_preview %}
+<button type="button" class="button button-primary website-form-submit">{{ submit_label }}</button>
+{% else %}
+<button type="submit" class="button button-primary website-form-submit">{{ submit_label }}</button>
+{% endif %}

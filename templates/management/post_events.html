@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% block title %}Post-event | PyData Kampala{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'management_portal:dashboard' %}">Events Management</a><span>/</span><a href="{% url 'management_portal:events' %}">Events</a><span>/</span><span>Post-event</span>{% endblock %}
+{% block content_title %}<h1>Post-event</h1>{% endblock %}
+{% block secondary_navigation %}
+<nav class="management-secondary-nav" aria-label="Events management">
+    <div class="management-secondary-tabs">
+        <a href="{% url 'management_portal:events' %}">Events</a>
+        <a class="active" href="{% url 'management_portal:post-events' %}">Post-event</a>
+        <a href="{% url 'management_portal:sponsors' %}">Sponsors</a>
+    </div>
+</nav>
+{% endblock %}
+{% block content %}
+<section class="management-page">
+    <div class="portal-table-panel">
+        <div class="portal-table-content">
+            {% if page.object_list %}
+            <table class="portal-table">
+                <thead><tr>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Recap</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                {% for event in page.object_list %}
+                <tr>
+                    <td><strong>{{ event.title }}</strong><small>{{ event.category }}</small></td>
+                    <td>{{ event.end_date|default:event.start_date|date:"j M Y" }}</td>
+                    <td>
+                        {% if event.post_event_recap or event.youtube_recording_url or event.gallery_images.all %}
+                        <span class="portal-status success">Available</span>
+                        {% else %}
+                        <span class="portal-status">Not added</span>
+                        {% endif %}
+                    </td>
+                    <td><a class="portal-row-action" href="{% url 'management_portal:post-event-recap' event.pk %}">Manage recap</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="portal-empty"><strong>No past events found</strong><span>Past events will appear here after their end date has passed.</span></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="management-table-footer">
+        <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+    </div>
+</section>
+{% endblock %}

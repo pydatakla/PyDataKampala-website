@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}Logged out | PyData Kampala{% endblock %}
+{% block bodyclass %}logged-out{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<section class="portal-logout-card" aria-labelledby="logout-heading">
+    <img class="portal-logout-logo" src="{% static 'images/pydata-wordmark.png' %}" alt="PyData Kampala">
+    <div class="portal-logout-status">
+        <span aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/><circle cx="12" cy="12" r="10"/></svg>
+        </span>
+        You have been signed out
+    </div>
+    <h1 id="logout-heading">You are logged out</h1>
+    <p>Thanks for spending some quality time with PyData Kampala today. Your admin session has ended securely.</p>
+    <div class="portal-logout-actions">
+        <a class="portal-primary-button" href="{% url 'admin:login' %}">Log in again</a>
+        <a class="portal-logout-site-link" href="/">Return to PyData Kampala</a>
+    </div>
+</section>
+{% endblock %}
