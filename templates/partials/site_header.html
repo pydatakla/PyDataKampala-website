@@ -8,7 +8,32 @@
         <nav id="navigation" class="site-navigation" aria-label="Main navigation">
             <div class="site-navigation-left">
                 <a href="{% url 'about' %}">About</a>
-                <a href="{% url 'community' %}">Community</a>
+                <details class="nav-dropdown">
+                    <summary>Community <span aria-hidden="true">⌄</span></summary>
+                    <div class="nav-dropdown-menu">
+                        <div class="nav-dropdown-menu-intro">
+                            <strong>Find your community.</strong>
+                            <p>Meet people, explore shared interests, and build together.</p>
+                        </div>
+                        <div class="nav-dropdown-menu-links">
+                            <a class="nav-dropdown-card" href="{% url 'community' %}">
+                                <strong>Community hub</strong>
+                                <span>Meet the wider PyData Kampala community.</span>
+                                <span class="nav-dropdown-card-arrow" aria-hidden="true">↗</span>
+                            </a>
+                            <a class="nav-dropdown-card" href="{% url 'r-community' %}">
+                                <strong>R community</strong>
+                                <span>Connect around R, statistics, and data.</span>
+                                <span class="nav-dropdown-card-arrow" aria-hidden="true">↗</span>
+                            </a>
+                            <a class="nav-dropdown-card" href="{% url 'open-source' %}">
+                                <strong>Open source</strong>
+                                <span>Collaborate on open data tools and projects.</span>
+                                <span class="nav-dropdown-card-arrow" aria-hidden="true">↗</span>
+                            </a>
+                        </div>
+                    </div>
+                </details>
             </div>
             <div class="site-navigation-right">
                 <a href="{% url 'events' %}">Events</a>

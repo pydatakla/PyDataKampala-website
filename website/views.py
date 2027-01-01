@@ -29,7 +29,7 @@ PAGE_CONTENT = {
     'about': {
         'title': 'About',
         'eyebrow': 'About PyData Kampala',
-        'heading': 'A welcoming home for data and Python in Kampala.',
+        'heading': 'Welcome',
         'intro': 'PyData Kampala brings together people who work with or are curious about data, Python, and open source.',
         'section_label': 'Our approach',
         'section_heading': 'A community shaped by sharing.',
@@ -214,9 +214,9 @@ def home(request):
     ).first()
     upcoming_events = active_events.exclude(pk=featured_event.pk).order_by(
         'start_date', 'start_time', 'title'
-    )[:3] if featured_event else active_events.order_by(
+    ) if featured_event else active_events.order_by(
         'start_date', 'start_time', 'title'
-    )[:3]
+    )
     previous_events = Event.objects.filter(
         is_published=True,
     ).filter(
@@ -240,6 +240,16 @@ def sponsor_page(request):
     })
 
 
+def _upcoming_events_for_category(category):
+    today = timezone.localdate()
+    return Event.objects.filter(
+        is_published=True,
+        category=category,
+    ).filter(
+        Q(end_date__gte=today) | Q(end_date__isnull=True, start_date__gte=today)
+    ).order_by('start_date', 'start_time', 'title')
+
+
 def content_page(request, page_slug):
     built_page = Page.objects.filter(slug=page_slug, is_published=True).first()
     context = {}
@@ -253,13 +263,19 @@ def content_page(request, page_slug):
         context['page'] = PAGE_CONTENT[page_slug]
         context['page_sections'] = PAGE_CONTENT[page_slug]['sections']
 
+    if page_slug == 'about':
+        context['about_page'] = True
     if page_slug == 'join':
         context.update({
             'join_page': True,
+            'join_heading': 'Learn, share, and grow with PyData Kampala.',
             'meetup_group_url': f'https://www.meetup.com/{settings.MEETUP_GROUP_URLNAME}/',
         })
     if page_slug == 'open-source':
-        context['open_source_page'] = True
+        context.update({
+            'open_source_page': True,
+            'open_source_events': _upcoming_events_for_category(Event.CATEGORY_OPEN_SOURCE),
+        })
     if page_slug == 'community':
         context['community_page'] = True
         context['community_page_sponsors'] = Sponsor.objects.filter(
@@ -824,7 +840,9 @@ def event_recap(request, slug):
 
 
 def r_community(request):
-    return render(request, 'r_community.html')
+    return render(request, 'r_community.html', {
+        'events': _upcoming_events_for_category(Event.CATEGORY_R_COMMUNITY),
+    })
 
 
 def attendance_admin(request):

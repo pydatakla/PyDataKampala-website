@@ -332,10 +332,14 @@ class Event(models.Model):
     CATEGORY_MEETUP = 'meetup'
     CATEGORY_CONFERENCE = 'conference'
     CATEGORY_WEEKLY_HANGOUT = 'weekly_hangout'
+    CATEGORY_R_COMMUNITY = 'r_community'
+    CATEGORY_OPEN_SOURCE = 'open_source'
     CATEGORY_CHOICES = (
         (CATEGORY_MEETUP, 'Meetups'),
         (CATEGORY_CONFERENCE, 'Conference'),
         (CATEGORY_WEEKLY_HANGOUT, 'Weekly Hangouts'),
+        (CATEGORY_R_COMMUNITY, 'R Community'),
+        (CATEGORY_OPEN_SOURCE, 'Open Source'),
     )
     EVENT_TYPE_PHYSICAL = 'physical'
     EVENT_TYPE_ONLINE = 'online'

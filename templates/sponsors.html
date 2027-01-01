@@ -7,60 +7,89 @@
 <main class="sponsorship-page">
     <section class="sponsorship-hero">
         <div class="sponsorship-inner">
-            <p class="eyebrow eyebrow-blue">Support data and Python in Kampala</p>
-            <h1>Help our community learn, connect, and grow.</h1>
-            <p>Partner with PyData Kampala to make welcoming events, practical learning, and opportunities in data more accessible across Uganda.</p>
-            <a class="button button-primary" href="mailto:{{ site_configuration.contact_email|default:'hello@pydatakampala.org' }}?subject=PyData%20Kampala%20sponsorship">Discuss a sponsorship <span aria-hidden="true">↗</span></a>
-        </div>
-    </section>
-
-    <section class="sponsorship-section" aria-labelledby="sponsorship-packages-title">
-        <div class="sponsorship-inner">
-            <p class="eyebrow eyebrow-blue">Conference packages</p>
-            <h2 id="sponsorship-packages-title">Sponsorship tiers</h2>
-            <p class="sponsorship-intro">Diamond, Platinum, Gold, and Silver packages offer different ways to support the conference. Final benefits can be agreed with the organizing team.</p>
-            <div class="sponsorship-card-grid">
-                <article class="sponsorship-card sponsorship-tier">
-                    <h3>Diamond</h3>
-                    <p>Top-tier visibility and opportunities to contribute to the conference program, including speaking or tutorial slots, expo space, attendee resume access, and multiple conference passes.</p>
-                </article>
-                <article class="sponsorship-card sponsorship-tier">
-                    <h3>Platinum</h3>
-                    <p>High-visibility support with opportunities such as speaking or tutorial slots, expo space, attendee resume access, and multiple conference passes.</p>
-                </article>
-                <article class="sponsorship-card sponsorship-tier">
-                    <h3>Gold</h3>
-                    <p>Brand visibility at the conference, with opportunities such as job board listings and other agreed recognition.</p>
-                </article>
-                <article class="sponsorship-card sponsorship-tier">
-                    <h3>Silver</h3>
-                    <p>Support the community and build brand visibility, with opportunities such as job board listings and other agreed recognition.</p>
-                </article>
+            <div class="sponsorship-hero-copy">
+                <p class="eyebrow eyebrow-blue">Support data and Python in Kampala</p>
+                <h1>Help our community learn, connect, and grow.</h1>
+                <p>Partner with PyData Kampala to make welcoming events, practical learning, and opportunities in data more accessible across Uganda.</p>
+                <div class="sponsorship-hero-actions">
+                    <button class="button button-primary" type="button" data-contact-modal-open aria-haspopup="dialog" aria-controls="sponsorship-contact-dialog">
+                        Discuss a sponsorship
+                        <svg class="sponsorship-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+                    </button>
+                    <a class="sponsorship-hero-secondary" href="#partnership-options">
+                        Explore partnership options
+                        <svg class="sponsorship-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-7-7 7 7 7-7"></path></svg>
+                    </a>
+                </div>
             </div>
         </div>
     </section>
 
-    <section class="sponsorship-section sponsorship-section-muted" aria-labelledby="partnership-options-title">
+    <section class="sponsorship-section sponsorship-section-muted" id="partnership-options" aria-labelledby="partnership-options-title">
         <div class="sponsorship-inner">
-            <p class="eyebrow eyebrow-blue">More ways to contribute</p>
-            <h2 id="partnership-options-title">Partnership options</h2>
+            <div class="sponsorship-partnership-heading">
+                <div>
+                    <p class="eyebrow eyebrow-blue">More ways to contribute</p>
+                    <h2 id="partnership-options-title">Partnership options</h2>
+                </div>
+                <p class="sponsorship-partnership-intro">Every partnership looks different. Choose a way to support the community, and we can shape the details together.</p>
+            </div>
             <div class="sponsorship-card-grid sponsorship-partner-grid">
-                <article class="sponsorship-card">
+                <article class="sponsorship-card sponsorship-partner-card">
+                    <div class="sponsorship-partner-card-heading">
+                        <span class="sponsorship-partner-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19"></path><path d="M16 5.3a3 3 0 0 1 0 5.8M17 13.2a4.8 4.8 0 0 1 3.5 4.6V19"></path></svg>
+                        </span>
+                        <span class="sponsorship-partner-kicker">Access and inclusion</span>
+                    </div>
                     <h3>Diversity &amp; Scholarship Sponsors</h3>
                     <p>Fund financial aid, travel grants, and free tickets so people underrepresented in technology can take part.</p>
+                    <ul class="sponsorship-partner-list" aria-label="Examples of scholarship support">
+                        <li>Financial aid</li>
+                        <li>Travel grants</li>
+                        <li>Free tickets</li>
+                    </ul>
                 </article>
-                <article class="sponsorship-card">
+                <article class="sponsorship-card sponsorship-partner-card">
+                    <div class="sponsorship-partner-card-heading">
+                        <span class="sponsorship-partner-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"></path><path d="M5 9v11h14V9M9 20v-6h6v6"></path></svg>
+                        </span>
+                        <span class="sponsorship-partner-kicker">Event support</span>
+                    </div>
                     <h3>Local Meetup Hosts &amp; In-Kind Sponsors</h3>
                     <p>Provide a venue, food and drinks, equipment, or video recording support for local community events.</p>
+                    <ul class="sponsorship-partner-list" aria-label="Examples of meetup support">
+                        <li>Venue and refreshments</li>
+                        <li>Equipment</li>
+                        <li>Recording support</li>
+                    </ul>
                 </article>
-                <article class="sponsorship-card">
+                <article class="sponsorship-card sponsorship-partner-card">
+                    <div class="sponsorship-partner-card-heading">
+                        <span class="sponsorship-partner-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"></circle><circle cx="5" cy="18" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="m10.8 7.2-4.5 8.5m6.9-8.5 4.5 8.5M7.5 18h9"></path></svg>
+                        </span>
+                        <span class="sponsorship-partner-kicker">Community collaboration</span>
+                    </div>
                     <h3>Community Partners</h3>
                     <p>Collaborate with PyData Kampala to share knowledge, connect people, and strengthen the local data community.</p>
+                    <ul class="sponsorship-partner-list" aria-label="Ways to collaborate">
+                        <li>Share knowledge</li>
+                        <li>Connect people</li>
+                        <li>Grow the local data community</li>
+                    </ul>
                 </article>
             </div>
             <div class="sponsorship-contact">
-                <p>Interested in sponsoring or partnering with us? Tell us what you have in mind and we’ll discuss a good fit.</p>
-                <a class="button button-primary" href="mailto:{{ site_configuration.contact_email|default:'hello@pydatakampala.org' }}?subject=PyData%20Kampala%20sponsorship">Contact the organizing team <span aria-hidden="true">↗</span></a>
+                <div class="sponsorship-contact-copy">
+                    <p class="eyebrow">Have another idea?</p>
+                    <p>Interested in sponsoring or partnering with us? Tell us what you have in mind and we’ll discuss a good fit.</p>
+                </div>
+                <button class="button button-primary" type="button" data-contact-modal-open aria-haspopup="dialog" aria-controls="sponsorship-contact-dialog">
+                    Contact the organizing team
+                    <svg class="sponsorship-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"></path></svg>
+                </button>
             </div>
         </div>
     </section>
@@ -75,5 +104,37 @@
     </section>
     {% endif %}
 </main>
+<dialog class="sponsorship-contact-dialog" id="sponsorship-contact-dialog" aria-labelledby="sponsorship-contact-dialog-title">
+    <div class="sponsorship-contact-dialog-content">
+        <button class="sponsorship-contact-dialog-close" type="button" data-contact-modal-close aria-label="Close contact details">&times;</button>
+        <p class="eyebrow eyebrow-blue">Get in touch</p>
+        <h2 id="sponsorship-contact-dialog-title">Contact the organizing team</h2>
+        <p class="sponsorship-contact-dialog-intro">Reach out to discuss sponsorship and partnership opportunities.</p>
+        <div class="sponsorship-contact-details">
+            {% with contact_email=site_configuration.contact_email|default:'hello@pydatakampala.org' %}
+            <div class="sponsorship-contact-detail">
+                <span>Email</span>
+                <a href="mailto:{{ contact_email|urlencode }}?subject=PyData%20Kampala%20sponsorship">{{ contact_email }}</a>
+            </div>
+            {% endwith %}
+            <div class="sponsorship-contact-detail">
+                <span>Admin email</span>
+                <a href="mailto:admin@pydata.org?subject=PyData%20Kampala%20sponsorship">admin@pydata.org</a>
+            </div>
+            {% if site_configuration.contact_phone %}
+            <div class="sponsorship-contact-detail">
+                <span>Phone</span>
+                <a href="tel:{{ site_configuration.contact_phone|urlencode }}">{{ site_configuration.contact_phone }}</a>
+            </div>
+            {% endif %}
+            {% if site_configuration.contact_address %}
+            <div class="sponsorship-contact-detail">
+                <span>Address</span>
+                <address>{{ site_configuration.contact_address }}</address>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</dialog>
 {% include 'partials/site_footer.html' %}
 {% endblock %}

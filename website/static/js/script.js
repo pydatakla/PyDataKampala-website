@@ -107,3 +107,21 @@ document.querySelectorAll('[data-event-slider]').forEach((slider) => {
     window.addEventListener('resize', updateButtons);
     updateButtons();
 });
+
+const sponsorshipContactDialog = document.getElementById('sponsorship-contact-dialog');
+
+if (sponsorshipContactDialog && typeof sponsorshipContactDialog.showModal === 'function') {
+    document.querySelectorAll('[data-contact-modal-open]').forEach((button) => {
+        button.addEventListener('click', () => sponsorshipContactDialog.showModal());
+    });
+
+    sponsorshipContactDialog.querySelector('[data-contact-modal-close]')?.addEventListener('click', () => {
+        sponsorshipContactDialog.close();
+    });
+
+    sponsorshipContactDialog.addEventListener('click', (event) => {
+        if (event.target === sponsorshipContactDialog) {
+            sponsorshipContactDialog.close();
+        }
+    });
+}

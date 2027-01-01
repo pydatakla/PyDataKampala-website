@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
 {% load static custom_page_code %}
+{% get_media_prefix as media_prefix %}
 
 {% block title %}{{ page.title }} | PyData Kampala{% endblock %}
 
 {% block extra_head %}
 {% if meetup_page %}<link rel="stylesheet" href="{% static 'css/meetups.css' %}?v=1">{% endif %}
-{% if join_page %}<link rel="stylesheet" href="{% static 'css/join.css' %}?v=3">{% endif %}
+{% if join_page %}<link rel="stylesheet" href="{% static 'css/join.css' %}?v=5">{% endif %}
 {% endblock %}
 
 {% block extra_styles %}
@@ -49,15 +50,42 @@
             </aside>
         </div>
     </section>
+    <section class="open-source-events-section" aria-labelledby="open-source-events-title">
+        <div class="open-source-events-inner">
+            <div class="open-source-events-heading">
+                <p class="eyebrow eyebrow-blue">Build and share locally</p>
+                <h2 id="open-source-events-title">Upcoming Open-Source Events</h2>
+            </div>
+            <div class="open-source-events-grid">
+                {% for event in open_source_events %}
+                <article class="open-source-event-card">
+                    <p class="open-source-event-date">{{ event.start_date|date:"d M Y" }}</p>
+                    <span class="open-source-event-category">{{ event.get_category_display }}</span>
+                    <h3><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
+                    <p>{{ event.summary }}</p>
+                </article>
+                {% empty %}
+                <p class="open-source-events-empty">No upcoming open-source events have been announced yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
     {% elif built_page and page.code_mode %}
     {% if page.custom_html %}<section class="page-custom-code">{{ page.custom_html|sanitize_custom_html }}</section>{% endif %}
     {% else %}
-    <section class="page-hero">
+    <section class="page-hero{% if about_page %} about-page-hero{% endif %}">
         <div class="page-hero-inner">
-            <p class="eyebrow">{{ page.eyebrow }}</p>
-            <h1>{{ page.heading }}</h1>
+            {% if about_page %}
+            <h1>Welcome</h1>
             <p class="page-intro">{{ page.intro }}</p>
-            <a class="page-home-link" href="{% url 'home' %}">PyData Kampala home <span aria-hidden="true">↗</span></a>
+            {% else %}
+            <p class="eyebrow">{{ page.eyebrow }}</p>
+            <h1>{% if join_page %}{{ join_heading }}{% else %}{{ page.heading }}{% endif %}</h1>
+            <p class="page-intro">{{ page.intro }}</p>
+            {% endif %}
+            <a class="page-home-link page-home-link-icon" href="{% url 'home' %}" aria-label="PyData Kampala home">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+            </a>
             {% if meetup_page %}
             <div class="meetup-hero-actions">
                 <a class="meetup-button meetup-button-primary" href="#upcoming-meetups">Explore upcoming meetups <span aria-hidden="true">↓</span></a>
@@ -66,13 +94,86 @@
             {% endif %}
             {% if join_page %}
             <div class="join-hero-actions">
-                <a class="join-button join-button-primary" href="#ways-to-join">Find your way in <span aria-hidden="true">↓</span></a>
-                <a class="join-button join-button-secondary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">Join us on Meetup <span aria-hidden="true">↗</span></a>
+                <a class="join-button join-button-primary" href="#ways-to-join">
+                    Find your way in
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-7-7 7 7 7-7"></path></svg>
+                </a>
+                <a class="join-button join-button-secondary" href="{{ meetup_group_url }}" target="_blank" rel="noopener noreferrer">
+                    Join us on Meetup
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1zm13-12a3 3 0 0 1 0 6m2 2a5 5 0 0 1 3 4v1h-3"></path></svg>
+                </a>
             </div>
             {% endif %}
         </div>
         <div class="page-hero-mark" aria-hidden="true">Py<span>+</span></div>
     </section>
+
+    {% if about_page %}
+    <section class="about-pydata-section" aria-labelledby="about-pydata-title">
+        <div class="about-pydata-inner">
+            <aside class="about-community-note">
+                <p class="eyebrow">Our community</p>
+                <p>We welcome attendees with wide varieties of experiences, expertise, and backgrounds to join us. Users, contributors, and newcomers can share experiences and learn from one another to solve hard problems and grow a stronger open-source community.</p>
+            </aside>
+            <div class="about-pydata-copy">
+                <p class="eyebrow eyebrow-blue">About PyData</p>
+                <h2 id="about-pydata-title">About PyData</h2>
+                <p>PyData is an educational program of NumFOCUS, a 501(c)3 non-profit organization in the United States. PyData provides a forum for the international community of users and developers of data analysis tools to share ideas and learn from each other. The global PyData network promotes discussion of best practices, new approaches, and emerging technologies for data management, processing, analytics, and visualization. PyData communities approach data science using many languages, including (but not limited to) Python, Julia, and R.</p>
+                <p>We aim to be an accessible, community-driven conference, with novice to advanced level presentations. PyData tutorials and talks bring attendees the latest project features along with cutting-edge use cases.</p>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if about_page %}
+    <section class="about-community-support-section" aria-labelledby="about-community-support-title">
+        <div class="about-community-support-inner">
+            <div class="about-community-support-heading">
+                <p class="eyebrow eyebrow-blue">Participate with care</p>
+                <h2 id="about-community-support-title">Help make our community welcoming and useful.</h2>
+            </div>
+            <div class="about-community-support-grid">
+                <article class="about-community-support-card about-community-volunteer-card">
+                    <div class="about-community-volunteer-copy">
+                        <span class="about-community-support-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-11a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 4"></path></svg>
+                        </span>
+                        <span class="about-community-support-label">VOLUNTEER</span>
+                        <h3>Help our events run smoothly</h3>
+                        <p>When volunteers are needed, roles may include welcoming attendees, supporting registration, helping sessions stay on track, introducing speakers, and other event-day tasks. Volunteering is also a way to meet peers and take part behind the scenes.</p>
+                        <a href="{% url 'volunteer' %}">Volunteer with PyData Kampala <span aria-hidden="true">↗</span></a>
+                    </div>
+                    <img class="about-community-volunteer-image" src="{% static 'images/pydata-kampala-community.png' %}" alt="PyData Kampala attendees gathered at a community event" loading="lazy" decoding="async">
+                </article>
+                <article class="about-community-support-card">
+                    <span class="about-community-support-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6z"></path><path d="m8.5 12 2.2 2.2 4.8-4.8"></path></svg>
+                    </span>
+                    <span class="about-community-support-label">CODE OF CONDUCT</span>
+                    <h3>Make space for respectful learning</h3>
+                    <p>We ask everyone to help keep our events and online spaces professional, inclusive, and welcoming. Harassment, discrimination, intimidation, and disruptive conduct have no place in our community.</p>
+                    <a href="https://pydata.org/code-of-conduct/" target="_blank" rel="noopener noreferrer">Read the PyData Code of Conduct <span aria-hidden="true">↗</span></a>
+                </article>
+                <article class="about-community-support-card">
+                    <span class="about-community-support-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1"></path><circle cx="18" cy="9" r="2.5"></circle><path d="M17 15a5 5 0 0 1 4 4v1"></path></svg>
+                    </span>
+                    <span class="about-community-support-label">INCLUSION</span>
+                    <h3>Many backgrounds make us stronger</h3>
+                    <p>We welcome people across experience levels, identities, disciplines, and backgrounds. Different perspectives help deepen discussion and strengthen the software and science we build together.</p>
+                </article>
+            </div>
+            <aside class="about-conduct-report" aria-labelledby="about-conduct-report-title">
+                <div>
+                    <p class="about-community-support-label">NEED TO REPORT A CONCERN?</p>
+                    <h3 id="about-conduct-report-title">Contact an organizer or report it to NumFOCUS.</h3>
+                    <p>You can also email <a href="mailto:conduct@numfocus.org">conduct@numfocus.org</a>.</p>
+                </div>
+                <a class="about-conduct-report-link" href="https://numfocus.typeform.com/to/ynjGdT?typeform-source=pydata.org" target="_blank" rel="noopener noreferrer">Open the reporting form <span aria-hidden="true">↗</span></a>
+            </aside>
+        </div>
+    </section>
+    {% endif %}
 
     {% if join_page %}
     <section class="join-options-section scroll-reveal-section" id="ways-to-join" aria-labelledby="join-options-title">
@@ -225,6 +326,7 @@
 
     {% if not join_page %}
     {% if not built_page or not page.builder_layout %}
+    {% if not about_page %}
     <section class="page-sections">
         <div class="page-section-heading">
             <p class="eyebrow eyebrow-blue">{{ page.section_label }}</p>
@@ -268,7 +370,9 @@
             {% endif %}
         </div>
     </section>
+    {% endif %}
 
+    {% if not about_page %}
     <section class="page-callout">
         <div>
             <p class="eyebrow">Take the next step</p>
@@ -283,6 +387,53 @@
         {% endif %}
     </section>
     {% endif %}
+    {% endif %}
+    {% endif %}
+    {% if about_page %}
+    <section class="about-numfocus-row" aria-labelledby="about-numfocus-title">
+        <div class="about-numfocus-row-inner">
+            <p class="about-community-support-label">NUMFOCUS</p>
+            <h2 id="about-numfocus-title">Part of a wider open-source ecosystem</h2>
+            <p>NumFOCUS supports open-source scientific computing, reproducible research, and education through programs, events, and fiscal sponsorship. It is a US 501(c)(3) public charity.</p>
+            <img class="about-numfocus-logo" src="{{ media_prefix|default:'/media/' }}sponsor-logos/logo_numfocus.png" alt="NumFOCUS logo">
+            <a href="https://numfocus.org/" target="_blank" rel="noopener noreferrer">Learn about NumFOCUS <span aria-hidden="true">↗</span></a>
+        </div>
+    </section>
+    {% endif %}
+    {% if community_page %}
+    <section class="community-impact-section" aria-labelledby="community-impact-title">
+        <div class="community-impact-inner">
+            <div class="community-impact-copy">
+                <p class="eyebrow">Community impact</p>
+                <h2 id="community-impact-title">Turn shared knowledge into local action.</h2>
+                <p>Bring local questions to the community, explore them with data, and share what you learn so others can build on it.</p>
+                <a class="community-impact-link" href="{% url 'open-source' %}">Explore open-source work <span aria-hidden="true">↗</span></a>
+            </div>
+            <ol class="community-impact-steps">
+                <li>
+                    <span>01</span>
+                    <div>
+                        <h3>Explore local questions</h3>
+                        <p>Bring a challenge or dataset from research, public service, business, or community work.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>02</span>
+                    <div>
+                        <h3>Build in the open</h3>
+                        <p>Share notebooks, packages, and reproducible analysis others can learn from.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>03</span>
+                    <div>
+                        <h3>Pass learning forward</h3>
+                        <p>Document methods and lessons so more people can use and improve the work.</p>
+                    </div>
+                </li>
+            </ol>
+        </div>
+    </section>
     {% endif %}
     {% if built_page and page.custom_html %}
     <section class="page-custom-code">{{ page.custom_html|sanitize_custom_html }}</section>

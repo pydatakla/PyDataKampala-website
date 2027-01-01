@@ -167,6 +167,9 @@
             {% endif %}
         </aside>
     </section>
+    {% if event.category == 'conference' %}
+    {% include 'partials/conference_sponsorship_packages.html' %}
+    {% endif %}
     {% if event.call_for_proposals %}
     <section class="event-proposals-section" aria-labelledby="event-proposals-title">
         <div class="event-proposals-inner">

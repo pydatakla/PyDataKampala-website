@@ -133,6 +133,33 @@ class EventsPageTests(TestCase):
         self.assertContains(response, 'https://sponsor.example.com')
         self.assertNotContains(response, 'Inactive Event Sponsor')
 
+    def test_conference_sponsorship_packages_only_show_on_conference_events(self):
+        conference = Event.objects.create(
+            title='PyData Conference',
+            slug='pydata-conference',
+            summary='A community conference.',
+            category=Event.CATEGORY_CONFERENCE,
+            start_date=timezone.localdate() + timedelta(days=14),
+            is_published=True,
+        )
+        meetup = Event.objects.create(
+            title='PyData Meetup',
+            slug='pydata-meetup',
+            summary='A community meetup.',
+            category=Event.CATEGORY_WEEKLY_HANGOUT,
+            start_date=timezone.localdate() + timedelta(days=14),
+            is_published=True,
+        )
+
+        conference_response = self.client.get(reverse('event-detail', args=[conference.slug]))
+        meetup_response = self.client.get(reverse('event-detail', args=[meetup.slug]))
+
+        self.assertContains(conference_response, 'id="sponsorship-packages"')
+        self.assertContains(conference_response, 'Sponsorship tiers')
+        self.assertContains(conference_response, 'Diamond')
+        self.assertNotContains(meetup_response, 'id="sponsorship-packages"')
+        self.assertNotContains(meetup_response, 'Sponsorship tiers')
+
     @override_settings(STORAGES={
         'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
@@ -269,15 +296,28 @@ class EventsPageTests(TestCase):
         self.assertContains(response, 'Watch on YouTube')
 
     def test_sponsors_page_lists_sponsorship_options_and_active_sponsors(self):
+        SiteConfiguration.objects.create(
+            contact_email='sponsorship@example.org',
+            contact_phone='+256 700 111222',
+            contact_address='Kampala, Uganda',
+        )
         Sponsor.objects.create(name='Active sponsor for page')
         Sponsor.objects.create(name='Inactive sponsor for page', is_active=False)
 
         response = self.client.get(reverse('sponsors'))
 
         self.assertEqual(response.status_code, 200)
-        for label in ('Diamond', 'Platinum', 'Gold', 'Silver'):
-            self.assertContains(response, label)
-        self.assertContains(response, 'attendee resume access')
+        self.assertNotContains(response, 'sponsorship-impact')
+        self.assertContains(response, 'href="#partnership-options"')
+        self.assertContains(response, 'sponsorship-action-icon')
+        self.assertNotContains(response, 'id="sponsorship-packages"')
+        self.assertNotContains(response, 'Sponsorship tiers')
+        self.assertContains(response, 'id="sponsorship-contact-dialog"')
+        self.assertContains(response, 'data-contact-modal-open')
+        self.assertContains(response, 'sponsorship@example.org')
+        self.assertContains(response, 'admin@pydata.org')
+        self.assertContains(response, '+256 700 111222')
+        self.assertContains(response, 'Kampala, Uganda')
         self.assertContains(response, 'financial aid, travel grants, and free tickets')
         self.assertContains(response, 'Local Meetup Hosts &amp; In-Kind Sponsors')
         self.assertContains(response, 'Diversity &amp; Scholarship Sponsors')
@@ -2127,7 +2167,7 @@ class HomePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'PyData Kampala')
         self.assertContains(response, 'images/pydata-wordmark.png')
-        self.assertContains(response, 'Better data work starts')
+        self.assertContains(response, 'A community for developers and users of')
         self.assertContains(response, 'images/pydata.png')
         self.assertContains(response, 'alt="PyData logo"')
         self.assertContains(response, 'images/r-logo.png')
@@ -2136,7 +2176,9 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'Meetup calendar and people icon')
         self.assertContains(response, 'images/open-source-icon.svg')
         self.assertContains(response, 'Open-source code collaboration icon')
-        self.assertContains(response, 'What brings us together')
+        self.assertNotContains(response, 'What brings us together')
+        self.assertNotContains(response, 'eyebrow-blue">Meet, learn, contribute</p>')
+        self.assertNotContains(response, 'Your next step')
         self.assertContains(response, 'One community.')
         self.assertContains(response, 'Many ways to grow.')
         self.assertContains(response, 'R Hangouts &amp; Community Support')
@@ -2204,6 +2246,19 @@ class HomePageTests(TestCase):
             location='Kampala',
             is_published=True,
         )
+        for title, category in (
+            ('R community session', Event.CATEGORY_R_COMMUNITY),
+            ('Open source project night', Event.CATEGORY_OPEN_SOURCE),
+            ('Weekly Python hangout', Event.CATEGORY_WEEKLY_HANGOUT),
+            ('Data conference', Event.CATEGORY_CONFERENCE),
+        ):
+            Event.objects.create(
+                title=title,
+                summary='A community event.',
+                category=category,
+                start_date=timezone.localdate() + timedelta(days=10),
+                is_published=True,
+            )
         Event.objects.create(
             title='Past community meetup',
             slug='past-community-meetup',
@@ -2216,7 +2271,12 @@ class HomePageTests(TestCase):
         response = self.client.get(reverse('home'))
 
         self.assertContains(response, 'Community data workshop')
-        self.assertNotContains(response, 'Past community meetup')
+        self.assertContains(response, 'R community session')
+        self.assertContains(response, 'Open source project night')
+        self.assertContains(response, 'Weekly Python hangout')
+        self.assertContains(response, 'Data conference')
+        self.assertContains(response, 'Past community meetup')
+        self.assertContains(response, 'past-community-meetup/recap/')
 
     def test_home_page_uses_expected_template(self):
         response = self.client.get(reverse('home'))
@@ -2226,18 +2286,65 @@ class HomePageTests(TestCase):
     def test_primary_navigation_links_to_pages(self):
         response = self.client.get(reverse('home'))
 
+        self.assertContains(response, '<details class="nav-dropdown">')
+        self.assertContains(response, 'nav-dropdown-menu-intro')
+        self.assertContains(response, 'nav-dropdown-menu-links')
+        self.assertContains(response, 'Community hub')
+        self.assertContains(response, 'R community')
+        self.assertContains(response, 'Open source')
         for page_name in ('about', 'community', 'events', 'resources', 'join'):
             with self.subTest(page=page_name):
                 self.assertContains(response, f'href="{reverse(page_name)}"')
 
 
 class ContentPageTests(TestCase):
+    def test_about_page_includes_supplied_pydata_information(self):
+        response = self.client.get(reverse('about'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<section class="page-hero about-page-hero">')
+        self.assertContains(response, '<h1>Welcome</h1>')
+        self.assertContains(response, 'PyData Kampala brings together people who work with or are curious about data, Python, and open source.')
+        self.assertContains(response, 'We welcome attendees with wide varieties of experiences, expertise, and backgrounds to join us.')
+        self.assertContains(response, 'PyData is an educational program of NumFOCUS')
+        self.assertContains(response, 'Python, Julia, and R.')
+        self.assertContains(response, 'community-driven conference')
+        self.assertContains(response, 'class="page-home-link page-home-link-icon"')
+        self.assertContains(response, 'aria-label="PyData Kampala home"')
+        self.assertContains(response, 'Help our events run smoothly')
+        self.assertContains(response, 'about-community-volunteer-card')
+        self.assertContains(response, 'images/pydata-kampala-community.png')
+        self.assertContains(response, 'alt="PyData Kampala attendees gathered at a community event"')
+        self.assertContains(response, 'Read the PyData Code of Conduct')
+        self.assertContains(response, 'Open the reporting form')
+        self.assertContains(response, 'Learn about NumFOCUS')
+        self.assertNotContains(response, '01 / VOLUNTEER')
+        self.assertNotContains(response, '02 / CODE OF CONDUCT')
+        self.assertNotContains(response, '03 / INCLUSION')
+        self.assertNotContains(response, '04 / NUMFOCUS')
+        self.assertContains(response, 'about-community-support-icon')
+        self.assertNotContains(response, 'about-community-support-numfocus-card')
+        self.assertContains(response, 'class="about-numfocus-row"')
+        self.assertContains(response, 'alt="NumFOCUS logo"')
+        self.assertContains(response, '/media/sponsor-logos/logo_numfocus.png')
+        self.assertNotContains(response, 'class="page-callout"')
+        self.assertNotContains(response, 'class="page-sections"')
+
+    def test_community_page_includes_impact_section(self):
+        response = self.client.get(reverse('community'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="community-impact-title"')
+        self.assertContains(response, 'Turn shared knowledge into local action.')
+        self.assertContains(response, 'Explore local questions')
+        self.assertContains(response, f'href="{reverse("open-source")}"')
+
     def test_content_pages_render(self):
         pages = {
-            'about': 'A welcoming home for data and Python in Kampala.',
+            'about': 'Welcome',
             'community': 'A community grows when everyone can contribute.',
             'resources': 'Tools and ideas are better when knowledge is shared.',
-            'join': 'Bring your curiosity. Help shape the community.',
+            'join': 'Learn, share, and grow with PyData Kampala.',
             'meetups': 'Fresh ideas and shared learning, every month.',
         }
 
@@ -2250,6 +2357,20 @@ class ContentPageTests(TestCase):
                 self.assertContains(response, heading)
 
     def test_open_source_page_shows_under_development_content(self):
+        Event.objects.create(
+            title='Open source contribution workshop',
+            summary='Work on local projects together.',
+            category=Event.CATEGORY_OPEN_SOURCE,
+            start_date=timezone.localdate() + timedelta(days=10),
+            is_published=True,
+        )
+        Event.objects.create(
+            title='R community session',
+            summary='An R-focused event.',
+            category=Event.CATEGORY_R_COMMUNITY,
+            start_date=timezone.localdate() + timedelta(days=12),
+            is_published=True,
+        )
         response = self.client.get(reverse('open-source'))
 
         self.assertEqual(response.status_code, 200)
@@ -2259,6 +2380,8 @@ class ContentPageTests(TestCase):
         self.assertContains(response, f'href="{reverse("join")}"')
         self.assertContains(response, f'href="{reverse("meetups")}"')
         self.assertNotContains(response, 'Contribute to R packages')
+        self.assertContains(response, 'Open source contribution workshop')
+        self.assertNotContains(response, 'R community session')
 
     def test_previous_event_slider_is_on_homepage_not_community_page(self):
         today = timezone.localdate()
@@ -2309,6 +2432,10 @@ class ContentPageTests(TestCase):
         response = self.client.get(reverse('join'))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Learn, share, and grow with PyData Kampala.')
+        self.assertContains(response, 'aria-label="PyData Kampala home"')
+        self.assertContains(response, 'class="join-button join-button-primary"')
+        self.assertContains(response, 'Join us on Meetup')
         self.assertContains(response, 'There’s more than one way to get involved.')
         self.assertContains(response, f'href="{reverse("meetups")}"')
         self.assertContains(response, f'href="{reverse("submit-proposal")}"')
@@ -2367,24 +2494,38 @@ class ContentPageTests(TestCase):
         self.assertEqual(request.headers['Authorization'], 'Bearer test-token')
 
     def test_r_community_page_uses_hangout_design(self):
+        Event.objects.create(
+            title='R data exploration hangout',
+            summary='Explore datasets with R.',
+            category=Event.CATEGORY_R_COMMUNITY,
+            topics='R, data visualization',
+            start_date=timezone.localdate() + timedelta(days=14),
+            is_published=True,
+        )
+        Event.objects.create(
+            title='Monthly Python meetup',
+            summary='Share Python projects.',
+            category=Event.CATEGORY_MEETUP,
+            start_date=timezone.localdate() + timedelta(days=21),
+            is_published=True,
+        )
         response = self.client.get(reverse('r-community'))
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'r_community.html')
         self.assertContains(response, '<title>R Hangouts | PyData Kampala</title>')
         self.assertContains(response, 'PYDATA KAMPALA · R HANGOUTS')
-        self.assertContains(response, 'EVERY THURSDAY')
-        self.assertContains(response, 'R users, statisticians, and researchers')
+        self.assertNotContains(response, 'EVERY THURSDAY')
+        self.assertNotContains(response, 'A welcoming weekly meet-up')
         self.assertContains(response, 'Explore, learn and build with R')
         self.assertContains(response, 'Statistics &amp; modelling')
         self.assertContains(response, 'Build &amp; create')
         self.assertContains(response, 'Learn together')
         self.assertContains(response, 'Let’s talk R.')
-        self.assertContains(response, 'Upcoming Data Science Hangouts')
+        self.assertContains(response, 'Upcoming R Community Events')
         self.assertContains(response, 'css/r-community.css')
-        self.assertContains(response, 'Community connection session')
-        self.assertContains(response, 'Year-end data hangout')
-        self.assertContains(response, 'New year, new data ideas')
+        self.assertContains(response, 'R data exploration hangout')
+        self.assertNotContains(response, 'Monthly Python meetup')
         self.assertContains(response, 'images/r-logo.png')
         self.assertContains(response, 'alt="R Project logo"')
         self.assertContains(response, 'R HANGOUTS · KAMPALA, UGANDA')

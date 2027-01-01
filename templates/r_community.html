@@ -4,7 +4,7 @@
 {% block title %}R Hangouts | PyData Kampala{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/r-community.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/r-community.css' %}?v=6">
 {% endblock %}
 
 {% block content %}
@@ -18,10 +18,8 @@
                 <h1>
                     <span>R</span> Hangouts
                 </h1>
-                <p class="r-community-meta">EVERY THURSDAY · KAMPALA, UGANDA</p>
                 <p class="r-community-intro">
-                    A welcoming weekly meet-up for R users, statisticians, and researchers
-                    to connect, share knowledge, and explore data together.
+                    A space for Kampala’s R users to explore data, share ideas, and grow their practice—at every level.
                 </p>
                 <a href="#events" class="r-community-cta">
                     JOIN THE NEXT HANGOUT
@@ -143,7 +141,7 @@
             <div class="r-events-heading">
                 <div>
                     <p class="r-community-kicker">CONNECT · LEARN · BUILD</p>
-                    <h2>Upcoming Data Science Hangouts</h2>
+                    <h2>Upcoming R Community Events</h2>
                 </div>
                 <a href="{% url 'home' %}#community" class="r-community-link">
                     Explore the community
@@ -158,11 +156,11 @@
                     {% endif %}
                         <div class="r-event-image">
                             {% if event.image %}
-                                <img src="{{ event.image.url }}" alt="{{ event.title|default:event.name }}">
+                                <img src="{{ event.image.url }}" alt="{{ event.title }}">
                             {% elif event.image_url %}
-                                <img src="{{ event.image_url }}" alt="{{ event.title|default:event.name }}">
+                                <img src="{{ event.image_url }}" alt="{{ event.title }}">
                             {% else %}
-                                <img src="{% static 'images/community-learn.jpg' %}" alt="{{ event.title|default:event.name }}">
+                                <img src="{% static 'images/community-learn.jpg' %}" alt="{{ event.title }}">
                             {% endif %}
                             <div class="r-event-date">
                                 {% if event.date %}
@@ -183,19 +181,15 @@
                                 {% endif %}
                             </div>
                         </div>
-                        {% if event.category %}
-                            <span class="r-event-tag">{{ event.category|upper }}</span>
-                        {% else %}
-                            <span class="r-event-tag">DATA SCIENCE HANGOUT</span>
-                        {% endif %}
-                        <h3>{{ event.title|default:event.name }}</h3>
+                        <span class="r-event-tag">{{ event.get_category_display|upper }}</span>
+                        <h3>{{ event.title }}</h3>
                         <p>{{ event.description|default:event.summary }}</p>
                     {% if event.get_absolute_url %}
                     </a>
                     {% endif %}
                 </article>
                 {% empty %}
-                <p>No upcoming hangouts have been announced yet.</p>
+                <p>No upcoming R community events have been announced yet.</p>
                 {% endfor %}
             </div>
         </div>

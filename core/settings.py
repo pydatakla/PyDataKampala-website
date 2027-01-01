@@ -245,18 +245,20 @@ if OBJECT_STORAGE_BUCKET:
             'false',
         ).lower() in {'true', '1', 'yes'},
     }
-    if not DEBUG and not IS_COLLECTSTATIC and not all((storage_options['access_key'], storage_options['secret_key'])):
+    has_s3_credentials = all((storage_options['access_key'], storage_options['secret_key']))
+    if not DEBUG and not IS_COLLECTSTATIC and not has_s3_credentials:
         raise ImproperlyConfigured(
             'AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be configured outside development.'
         )
-    STORAGES['default'] = {
-        'BACKEND': 'storages.backends.s3.S3Storage',
-        'OPTIONS': {
-            key: value
-            for key, value in storage_options.items()
-            if value is not None
-        },
-    }
+    if has_s3_credentials:
+        STORAGES['default'] = {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                key: value
+                for key, value in storage_options.items()
+                if value is not None
+            },
+        }
 
 EMAIL_BACKEND = 'website.email_backend.GmailAPIEmailBackend'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'PyData Kampala <noreply@pydatakampala.org>')
